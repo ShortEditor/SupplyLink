@@ -22,11 +22,11 @@
     .cat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: .75rem; }
     @media (max-width: 800px) { .cat-grid { grid-template-columns: repeat(3, 1fr); } }
     @media (max-width: 480px) { .cat-grid { grid-template-columns: repeat(2, 1fr) !important; } }
-    .cat-chip { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1rem .75rem; display: flex; flex-direction: column; align-items: center; gap: .5rem; cursor: pointer; transition: all .2s; text-decoration: none; box-shadow: var(--shadow-xs); }
+    .cat-chip { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1rem .75rem; display: flex; flex-direction: column; align-items: center; gap: .5rem; cursor: pointer; transition: all .2s; text-decoration: none; box-shadow: var(--shadow-xs); }
     .cat-chip:hover { border-color: var(--primary-100); background: var(--primary-light); transform: translateY(-2px); box-shadow: var(--shadow-blue); }
     .cat-chip-icon { width: 44px; height: 44px; border-radius: var(--radius); display: flex; align-items: center; justify-content: center; font-size: 20px; }
     .cat-chip-label { font-size: 12px; font-weight: 600; color: var(--gray-700); text-align: center; }
-    .order-track-card { background: #fff; border-radius: var(--radius-md); border: 1px solid var(--border); padding: 1.25rem; margin-bottom: 1rem; box-shadow: var(--shadow-xs); }
+    .order-track-card { background: var(--surface); border-radius: var(--radius-md); border: 1px solid var(--border); padding: 1.25rem; margin-bottom: 1rem; box-shadow: var(--shadow-xs); }
     .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
     .section-title { font-size: 15px; font-weight: 700; color: var(--gray-900); }
     .section-link { font-size: 12.5px; font-weight: 600; color: var(--primary); }
@@ -38,6 +38,11 @@
     .notif-item:last-child { border-bottom: none; padding-bottom: 0; }
     .notif-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
   </style>
+
+  <!-- PWA Meta Tags -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#e85d04">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
   <div class="app-layout">
@@ -55,9 +60,14 @@
             <h1 class="greeting-title">Welcome, <span id="greetName">there</span> 👋</h1>
             <p class="greeting-sub" id="storeName">Set up your store profile to get started</p>
           </div>
-          <a href="catalog.html" class="btn btn-orange btn-lg">
-            <i class="fas fa-plus"></i> Place New Order
-          </a>
+          <div class="flex gap-2 flex-wrap">
+            <button id="installPwaBtn" onclick="app.installPwa()" class="btn btn-outline" style="display:none; border-color:var(--primary); color:var(--primary);">
+              <i class="fas fa-download"></i> Install App
+            </button>
+            <a href="catalog.html" class="btn btn-orange btn-lg">
+              <i class="fas fa-plus"></i> Place New Order
+            </a>
+          </div>
         </div>
 
         <!-- Stats Grid -->
@@ -107,6 +117,27 @@
             <a href="catalog.html" class="btn btn-orange lift" style="white-space:nowrap">
               <i class="fas fa-arrow-right"></i> Browse Now
             </a>
+          </div>
+        </div>
+
+        <!-- Intelligence & Analytics Section -->
+        <div class="two-col mb-6">
+          <div class="card p-5" style="border:1px solid var(--primary); background:var(--bg)">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold text-md flex items-center gap-2"><i class="fas fa-brain text-primary"></i> Smart Ordering AI</h3>
+              <div class="badge badge-primary">Beta</div>
+            </div>
+            <p class="text-sm text-secondary mb-4">Based on your past orders and seasonal demand, we recommend restocking these items this week:</p>
+            <div id="aiRecommendations" class="flex flex-col gap-2">
+              <div class="text-xs text-muted">Analyzing past orders...</div>
+            </div>
+          </div>
+          
+          <div class="card p-5">
+            <h3 class="font-bold text-md mb-4"><i class="fas fa-chart-line text-orange"></i> Your Spending Trend</h3>
+            <div style="position: relative; height: 180px; width: 100%;">
+              <canvas id="spendingChart"></canvas>
+            </div>
           </div>
         </div>
 
@@ -186,14 +217,15 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="js/firebase-config.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
   <script src="js/app.js"></script>
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      app.checkAuth('store');
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!app.checkAuth('store')) return;
       app.initLayout('dashboard', 'Dashboard');
       const st = app.store;
 
@@ -217,7 +249,26 @@
         document.getElementById('creditPct').textContent = 'Set credit limit in your profile';
       }
 
-      // Real-time orders
+      // Fetch AI Recommendations
+      if (app.userUid) {
+        const recs = await app.getSmartRecommendations(app.userUid);
+        const recContainer = document.getElementById('aiRecommendations');
+        if (!recs || recs.length === 0) {
+          recContainer.innerHTML = `<div class="text-xs text-muted">No order history found to generate recommendations yet.</div>`;
+        } else {
+          recContainer.innerHTML = recs.map(r => `
+            <div class="reorder-item border border-gray-100 bg-white" style="background:var(--surface)">
+              <div class="flex-1">
+                <div class="reorder-name text-primary">${r.name}</div>
+                <div class="reorder-sub">Recommended: ${r.suggestedQty} units</div>
+              </div>
+              <button onclick="window.location.href='catalog.html'" class="btn btn-outline-primary btn-sm">Add to Cart</button>
+            </div>
+          `).join('');
+        }
+      }
+
+      // Real-time orders & Analytics Chart
       app.getOrders(orders => {
         const active = orders.filter(o => ['processing','packed','shipped'].includes(o.status));
         const delivered = orders.filter(o => o.status === 'delivered');
@@ -225,6 +276,46 @@
         document.getElementById('statActiveOrders').textContent = active.length;
         document.getElementById('statTotalOrders').textContent = orders.length;
         document.getElementById('statTotalOrdersSub').textContent = active.length + ' active · ' + delivered.length + ' delivered';
+
+        // Chart Setup
+        const dates = {};
+        delivered.forEach(o => {
+          const d = o.date;
+          if(!dates[d]) dates[d] = 0;
+          dates[d] += o.total;
+        });
+        const sortedDates = Object.keys(dates).sort().slice(-7); // Last 7 days
+        if (sortedDates.length > 0) {
+          const ctx = document.getElementById('spendingChart');
+          if (ctx) {
+            // Destroy previous chart if exists
+            if (window.spendingChartInstance) window.spendingChartInstance.destroy();
+            window.spendingChartInstance = new Chart(ctx, {
+              type: 'line',
+              data: {
+                labels: sortedDates.map(d => d.slice(5)), // MM-DD
+                datasets: [{
+                  label: 'Spending (₹)',
+                  data: sortedDates.map(d => dates[d]),
+                  borderColor: '#e85d04',
+                  backgroundColor: 'rgba(232, 93, 4, 0.1)',
+                  borderWidth: 2,
+                  fill: true,
+                  tension: 0.4
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                  y: { display: false, beginAtZero: true },
+                  x: { grid: { display: false } }
+                }
+              }
+            });
+          }
+        }
 
         // Real savings calculation
         let savings = 0;

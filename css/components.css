@@ -17,26 +17,26 @@
 .btn:active { transform: scale(.98); }
 .btn i { font-size: 13px; }
 
-.btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn-primary { background: var(--primary); color: var(--white); border-color: var(--primary); }
 .btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); box-shadow: var(--shadow-blue); }
 
-.btn-orange { background: var(--orange); color: #fff; border-color: var(--orange); }
+.btn-orange { background: var(--orange); color: var(--white); border-color: var(--orange); }
 .btn-orange:hover { background: var(--orange-hover); border-color: var(--orange-hover); box-shadow: var(--shadow-orange); }
 
-.btn-green { background: var(--green-600); color: #fff; border-color: var(--green-600); }
+.btn-green { background: var(--green-600); color: var(--white); border-color: var(--green-600); }
 .btn-green:hover { background: var(--green); }
 
 .btn-outline-primary { background: var(--primary-light); color: var(--primary); border-color: var(--primary-100); }
 .btn-outline-primary:hover { background: var(--primary-100); }
 
-.btn-outline { background: #fff; color: var(--gray-700); border-color: var(--border); }
+.btn-outline { background: var(--surface); color: var(--gray-700); border-color: var(--border); }
 .btn-outline:hover { background: var(--gray-50); border-color: var(--gray-300); }
 
 .btn-ghost { color: var(--gray-600); border-color: transparent; }
 .btn-ghost:hover { background: var(--gray-100); color: var(--gray-800); }
 
 .btn-danger { background: var(--red-light); color: var(--red-600); border-color: #fca5a5; }
-.btn-danger:hover { background: var(--red-600); color: #fff; }
+.btn-danger:hover { background: var(--red-600); color: var(--white); }
 
 .btn-sm { padding: .45rem .9rem; font-size: 12px; border-radius: var(--radius-xs); }
 .btn-lg { padding: .85rem 1.75rem; font-size: 15px; border-radius: var(--radius); }
@@ -67,7 +67,7 @@
 
 /* ─── STAT CARDS ─── */
 .stat-card {
-  background: #fff;
+  background: var(--surface);
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   padding: 1.25rem;
@@ -94,7 +94,7 @@
 
 /* ─── PRODUCT CARDS ─── */
 .product-card {
-  background: #fff;
+  background: var(--surface);
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-xs);
@@ -135,7 +135,7 @@
   top: 8px;
   left: 8px;
   background: var(--red-600);
-  color: #fff;
+  color: var(--white);
   font-size: 10px;
   font-weight: 800;
   padding: 3px 7px;
@@ -205,7 +205,7 @@
   border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
 }
 
 .qty-stepper button {
@@ -228,7 +228,7 @@
   font-size: 13px;
   font-weight: 700;
   color: var(--gray-900);
-  background: #fff;
+  background: var(--surface);
 }
 
 .qty-stepper input:focus { outline: none; }
@@ -294,7 +294,7 @@
 }
 
 .input-field::placeholder { color: var(--gray-400); }
-.input-field:focus { background: #fff; border-color: var(--border-focus); box-shadow: 0 0 0 3px rgba(37,99,235,.1); outline: none; }
+.input-field:focus { background: var(--surface); border-color: var(--border-focus); box-shadow: 0 0 0 3px rgba(37,99,235,.1); outline: none; }
 
 textarea.input-field { height: auto; padding: .65rem .85rem; resize: vertical; line-height: 1.5; }
 
@@ -360,14 +360,14 @@ select.input-field {
   width: 8px; height: 8px;
   background: var(--orange);
   border-radius: 50%;
-  border: 2px solid #fff;
+  border: 2px solid var(--surface);
 }
 .cart-count {
   position: absolute;
   top: -3px; right: -3px;
   min-width: 17px; height: 17px;
   background: var(--red-600);
-  color: #fff;
+  color: var(--white);
   font-size: 9.5px;
   font-weight: 800;
   border-radius: var(--radius-full);
@@ -393,7 +393,7 @@ select.input-field {
 .hidden { display: none !important; }
 
 .modal {
-  background: #fff;
+  background: var(--surface);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xl);
   width: 100%;
@@ -425,7 +425,7 @@ select.input-field {
   width: 28px; height: 28px;
   border-radius: 50%;
   border: 2.5px solid var(--gray-200);
-  background: #fff;
+  background: var(--surface);
   display: flex; align-items: center; justify-content: center;
   font-size: 12px;
   color: var(--gray-400);
@@ -434,8 +434,8 @@ select.input-field {
   transition: all .3s;
 }
 
-.track-step.done .track-dot { background: var(--green-600); border-color: var(--green-600); color: #fff; }
-.track-step.active .track-dot { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 0 0 4px var(--primary-light); }
+.track-step.done .track-dot { background: var(--green-600); border-color: var(--green-600); color: var(--white); }
+.track-step.active .track-dot { background: var(--primary); border-color: var(--primary); color: var(--white); box-shadow: 0 0 0 4px var(--primary-light); }
 
 .track-line {
   position: absolute;
@@ -458,7 +458,7 @@ select.input-field {
   background: linear-gradient(135deg, #1E3A8A 0%, #1a56db 60%, #2563eb 100%);
   border-radius: var(--radius-lg);
   padding: 1.5rem;
-  color: #fff;
+  color: var(--white);
   position: relative;
   overflow: hidden;
 }
@@ -510,10 +510,10 @@ select.input-field {
 
 @keyframes toastIn { from { opacity:0; transform:translateX(16px); } to { opacity:1; transform:translateX(0); } }
 
-.toast-success { background: var(--green-600); color: #fff; }
-.toast-error { background: var(--red-600); color: #fff; }
-.toast-info { background: var(--primary); color: #fff; }
-.toast-warning { background: #fff; color: var(--yellow); border: 1.5px solid var(--yellow-light); }
+.toast-success { background: var(--green-600); color: var(--white); }
+.toast-error { background: var(--red-600); color: var(--white); }
+.toast-info { background: var(--primary); color: var(--white); }
+.toast-warning { background: var(--surface); color: var(--yellow); border: 1.5px solid var(--yellow-light); }
 
 /* ─── EMPTY STATE ─── */
 .empty-state {
@@ -542,7 +542,7 @@ select.input-field {
 /* ─── FIREBASE STATUS BANNER ─── */
 .firebase-banner {
   background: linear-gradient(90deg, #f97316, #ef4444);
-  color: #fff;
+  color: var(--white);
   padding: .5rem 1.5rem;
   font-size: 12.5px;
   font-weight: 500;
@@ -552,4 +552,4 @@ select.input-field {
   gap: 1rem;
 }
 
-.firebase-banner a { color: #fff; text-decoration: underline; font-weight: 700; }
+.firebase-banner a { color: var(--white); text-decoration: underline; font-weight: 700; }

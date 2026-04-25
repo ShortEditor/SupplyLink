@@ -13,3 +13,4 @@ window.FIREBASE_CONFIG = {
 };
 
 window.USE_FIREBASE = true;
+

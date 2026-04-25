@@ -20,6 +20,14 @@ class SupplyLinkApp {
     this.auth = null;
     this.firebaseReady = false;
     this.currentUser = null;          // Firebase Auth user object
+    
+    // Theme Support
+    this.initTheme();
+
+    // PWA Support
+    this.deferredPrompt = null;
+    this.initPwa();
+
     this._loadLocal();
 
     if (window.USE_FIREBASE) {
@@ -42,6 +50,47 @@ class SupplyLinkApp {
 
   _saveLocal() {
     localStorage.setItem(SL_KEY, JSON.stringify(this.local));
+  }
+
+  /* ─── PWA (Progressive Web App) Support ─── */
+  initPwa() {
+    // 1. Register Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then(reg => console.log('[SupplyLink] Service Worker registered:', reg.scope))
+          .catch(err => console.error('[SupplyLink] Service Worker registration failed:', err));
+      });
+    }
+
+    // 2. Listen for Install Prompt
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      this.deferredPrompt = e;
+      // Update UI to notify user they can install the PWA
+      const installBtn = document.getElementById('installPwaBtn');
+      if (installBtn) installBtn.style.display = 'inline-flex';
+    });
+
+    window.addEventListener('appinstalled', () => {
+      this.deferredPrompt = null;
+      console.log('[SupplyLink] PWA was installed');
+      const installBtn = document.getElementById('installPwaBtn');
+      if (installBtn) installBtn.style.display = 'none';
+    });
+  }
+
+  async installPwa() {
+    if (!this.deferredPrompt) {
+      this.toast('App is already installed or not supported on this browser.', 'info');
+      return;
+    }
+    this.deferredPrompt.prompt();
+    const { outcome } = await this.deferredPrompt.userChoice;
+    console.log(`User response to the install prompt: ${outcome}`);
+    this.deferredPrompt = null;
+    const installBtn = document.getElementById('installPwaBtn');
+    if (installBtn) installBtn.style.display = 'none';
   }
 
   /* ─── FIREBASE INIT ─── */
@@ -243,6 +292,88 @@ class SupplyLinkApp {
     return { id: snap.docs[0].id, ...coupon };
   }
 
+  /* ─── INTELLIGENCE ENGINE (v2.0) ─── */
+  
+  // Calculate recommended products based on past orders
+  async getSmartRecommendations(storeId) {
+    if (!this.isFirebase) return [];
+    try {
+      // Get last 10 orders for this store
+      const snap = await this.db.collection('orders')
+        .where('storeId', '==', storeId)
+        .orderBy('createdAt', 'desc')
+        .limit(10).get();
+      
+      if (snap.empty) return [];
+
+      const itemCounts = {};
+      snap.docs.forEach(doc => {
+        const items = doc.data().items || [];
+        items.forEach(item => {
+          if (!itemCounts[item.name]) itemCounts[item.name] = { qty: 0, count: 0 };
+          itemCounts[item.name].qty += item.qty;
+          itemCounts[item.name].count += 1;
+        });
+      });
+
+      // Sort by frequency of purchase, then by quantity
+      const sorted = Object.keys(itemCounts).sort((a, b) => {
+        if (itemCounts[b].count === itemCounts[a].count) {
+          return itemCounts[b].qty - itemCounts[a].qty;
+        }
+        return itemCounts[b].count - itemCounts[a].count;
+      });
+
+      return sorted.slice(0, 3).map(name => {
+        const avgQty = Math.round(itemCounts[name].qty / snap.docs.length);
+        return { name, suggestedQty: avgQty > 0 ? avgQty : 1 };
+      });
+    } catch(e) {
+      console.error('Smart AI Error:', e);
+      return [];
+    }
+  }
+
+  // Calculate Credit Risk
+  calculateStoreRisk(storeData) {
+    if (!storeData) return { score: 0, level: 'Low', color: 'green' };
+    const limit = storeData.creditLimit || 0;
+    const used = storeData.creditUsed || 0;
+    if (limit === 0) return { score: 0, level: 'N/A', color: 'gray' };
+
+    const utilization = used / limit;
+    let score = utilization * 100;
+    let level = 'Low';
+    let color = 'green';
+
+    if (score >= 85) { level = 'High'; color = 'red'; }
+    else if (score >= 60) { level = 'Medium'; color = 'orange'; }
+
+    return { score: Math.round(score), level, color };
+  }
+
+  // ─── THEME TOGGLE ──────────────────────────────────────────────────────────
+  initTheme() {
+    // Read from localStorage or default to dark
+    const savedTheme = localStorage.getItem('supplylink_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+  }
+
+  toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme');
+    const newTheme = current === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', newTheme);
+    localStorage.setItem('supplylink_theme', newTheme);
+    
+    // Update any UI toggles if present
+    const toggles = document.querySelectorAll('.theme-toggle-btn i');
+    toggles.forEach(icon => {
+      icon.className = newTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+    });
+    
+    this.toast(`Switched to ${newTheme} mode`, 'success');
+  }
+
   /* ─── ORDERS ─── */
   getOrders(callback) {
     if (!this.isFirebase) { callback([]); return; }
@@ -414,12 +545,16 @@ class SupplyLinkApp {
     const s = this.local.store;
     const n = this.local.cart.length;
     const initial = s.name ? s.name[0].toUpperCase() : (s.owner ? s.owner[0].toUpperCase() : '?');
+    const themeIcon = document.documentElement.getAttribute('data-theme') === 'light' ? 'fa-moon' : 'fa-sun';
     return `
       <div class="flex items-center gap-3">
         <button class="mobile-btn" id="menuToggle"><i class="fas fa-bars"></i></button>
         <div class="font-semibold text-md">${title}</div>
       </div>
       <div class="flex items-center gap-2">
+        <button class="topbar-icon-btn theme-toggle-btn" onclick="app.toggleTheme()">
+          <i class="fas ${themeIcon}"></i>
+        </button>
         ${this.firebaseReady
         ? `<div class="badge badge-green"><i class="fas fa-circle" style="font-size:7px"></i> Live</div>`
         : `<div class="badge badge-orange"><i class="fas fa-database"></i> Offline</div>`}

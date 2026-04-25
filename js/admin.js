@@ -10,6 +10,7 @@ const CLOUDINARY_UPLOAD_PRESET = 'supplylink_products'; // your unsigned preset 
 let allProducts = [];
 let allOrders   = [];
 let allCoupons  = [];
+let allStores   = [];
 
 document.addEventListener('DOMContentLoaded', () => {
   app.checkAuth('admin');
@@ -58,18 +59,21 @@ document.addEventListener('DOMContentLoaded', () => {
       app.format(orders.reduce((s, o) => s + (o.total || 0), 0));
     renderOrdersTable();
     renderActivity(orders.slice(0, 5));
+    renderAnalytics();
   });
 
   // ── Real-time stores ──
   if (app.isFirebase) {
     app.db.collection('stores').orderBy('createdAt', 'desc').onSnapshot(snap => {
       const stores = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      allStores = stores;
       const count = stores.length;
       const el1 = document.getElementById('kpiStores');
       const el2 = document.getElementById('storeCountDisplay');
       if (el1) el1.textContent = count;
       if (el2) el2.textContent = count;
       renderStoresTable(stores);
+      renderAnalytics(); // Re-render risk list
     }, err => { console.error('Stores load failed:', err); });
   }
 
@@ -255,6 +259,74 @@ function openCouponModal() {
 
 function closeCouponModal() {
   document.getElementById('couponModal').classList.add('hidden');
+}
+
+// ─── ANALYTICS ───────────────────────────────────────────────────────────
+function renderAnalytics() {
+  // 1. Revenue Chart
+  const dates = {};
+  allOrders.filter(o => o.status === 'delivered').forEach(o => {
+    const d = o.date;
+    if(!dates[d]) dates[d] = 0;
+    dates[d] += o.total;
+  });
+  
+  const sortedDates = Object.keys(dates).sort().slice(-30);
+  if (sortedDates.length > 0) {
+    const ctx = document.getElementById('adminRevenueChart');
+    if (ctx) {
+      if (window.adminRevChart) window.adminRevChart.destroy();
+      window.adminRevChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: sortedDates.map(d => d.slice(5)),
+          datasets: [{
+            label: 'Daily Revenue (₹)',
+            data: sortedDates.map(d => dates[d]),
+            backgroundColor: 'rgba(37, 99, 235, 0.8)',
+            borderRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+  }
+
+  // 2. High Risk Stores
+  const riskList = document.getElementById('highRiskStoresList');
+  if (!riskList) return;
+
+  const risks = allStores.map(store => {
+    const risk = app.calculateStoreRisk(store);
+    return { ...store, risk };
+  }).filter(s => s.risk.level === 'High' || s.risk.level === 'Medium')
+    .sort((a, b) => b.risk.score - a.risk.score);
+
+  if (risks.length === 0) {
+    riskList.innerHTML = `<p class="text-sm text-green-600 font-bold"><i class="fas fa-check-circle"></i> All stores have healthy credit standing.</p>`;
+    return;
+  }
+
+  riskList.innerHTML = risks.map(s => `
+    <div class="flex items-center justify-between p-3 border-b border-gray-100 last:border-0" style="border-color:var(--border)">
+      <div>
+        <div class="font-bold text-sm" style="color:var(--gray-900)">${s.name}</div>
+        <div class="text-xs" style="color:var(--gray-500)">Phone: ${s.phone}</div>
+      </div>
+      <div class="text-right">
+        <div class="badge badge-${s.risk.color}">${s.risk.level} Risk</div>
+        <div class="text-xs mt-1" style="color:var(--gray-500)">${s.risk.score}% Utilized</div>
+      </div>
+    </div>
+  `).join('');
 }
 
 function editCoupon(id) {

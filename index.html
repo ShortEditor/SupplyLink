@@ -29,7 +29,7 @@
     .hero-feat-text span { font-size:12.5px; color:rgba(255,255,255,.6); }
 
     /* Panel */
-    .login-panel { background:#fff; display:flex; flex-direction:column; justify-content:center; padding:2.5rem; }
+    .login-panel { background:var(--surface); display:flex; flex-direction:column; justify-content:center; padding:2.5rem; }
     .lp-logo { display:flex; align-items:center; gap:.65rem; margin-bottom:2rem; }
     .lp-logo-text { font-size:22px; font-weight:900; letter-spacing:-.04em; color:var(--gray-900); }
     .lp-logo-text span { color:var(--orange); }
@@ -40,12 +40,12 @@
     .phone-wrap { display:flex; gap:.5rem; }
     .phone-prefix { height:46px; padding:0 .85rem; background:var(--gray-100); border:1.5px solid var(--border); border-radius:var(--radius-sm); font-weight:700; font-size:15px; color:var(--gray-700); display:flex; align-items:center; white-space:nowrap; flex-shrink:0; }
     .phone-input { height:46px; padding:0 .85rem; background:var(--gray-50); border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:16px; font-weight:600; color:var(--gray-900); flex:1; min-width:0; letter-spacing:.08em; transition:all .15s; font-family:inherit; }
-    .phone-input:focus { background:#fff; border-color:var(--primary); box-shadow:0 0 0 3px rgba(37,99,235,.1); outline:none; }
+    .phone-input:focus { background:var(--surface); border-color:var(--primary); box-shadow:0 0 0 3px rgba(37,99,235,.1); outline:none; }
     .phone-input::placeholder { color:var(--gray-400); letter-spacing:0; font-weight:400; }
 
     /* PIN dots */
     .pin-wrap { display:flex; gap:.6rem; justify-content:center; margin:1.25rem 0 .5rem; }
-    .pin-dot { width:48px; height:56px; border:2px solid var(--border); border-radius:var(--radius); background:#fff; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:800; color:var(--primary); transition:all .15s; position:relative; }
+    .pin-dot { width:48px; height:56px; border:2px solid var(--border); border-radius:var(--radius); background:var(--surface); display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:800; color:var(--primary); transition:all .15s; position:relative; }
     .pin-dot.filled { border-color:var(--primary); background:var(--primary-light); }
     .pin-dot.active { border-color:var(--primary); box-shadow:0 0 0 3px rgba(37,99,235,.12); }
     .pin-hidden { position:absolute; opacity:0; width:1px; height:1px; }
@@ -72,6 +72,11 @@
     .step-label { font-size:12px; font-weight:700; color:var(--gray-400); text-align:center; margin-bottom:.75rem; text-transform:uppercase; letter-spacing:.06em; }
     .step-label span { color:var(--primary); }
   </style>
+
+  <!-- PWA Meta Tags -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#e85d04">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
 <div class="login-layout">
