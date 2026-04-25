@@ -1,0 +1,34 @@
+@keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
+@keyframes fadeUp { from { opacity:0; transform:translateY(16px) } to { opacity:1; transform:translateY(0) } }
+@keyframes fadeRight { from { opacity:0; transform:translateX(-12px) } to { opacity:1; transform:translateX(0) } }
+@keyframes fadeLeft { from { opacity:0; transform:translateX(12px) } to { opacity:1; transform:translateX(0) } }
+@keyframes scaleIn { from { opacity:0; transform:scale(.95) } to { opacity:1; transform:scale(1) } }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+@keyframes spin { to { transform:rotate(360deg) } }
+@keyframes float { 0%{transform:translateY(0)} 50%{transform:translateY(-8px)} 100%{transform:translateY(0)} }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+@keyframes slideDown { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:translateY(0)} }
+
+.anim-fade-in { animation: fadeIn .4s ease forwards; }
+.anim-fade-up { animation: fadeUp .5s cubic-bezier(.4,0,.2,1) forwards; }
+.anim-fade-right { animation: fadeRight .4s cubic-bezier(.4,0,.2,1) forwards; }
+.anim-fade-left { animation: fadeLeft .4s cubic-bezier(.4,0,.2,1) forwards; }
+.anim-scale { animation: scaleIn .3s cubic-bezier(.4,0,.2,1) forwards; }
+.anim-pulse { animation: pulse 2s infinite; }
+.anim-spin { animation: spin 1s linear infinite; }
+.anim-float { animation: float 3s ease-in-out infinite; }
+.anim-slide-down { animation: slideDown .25s ease forwards; }
+
+.delay-100 { animation-delay: .1s; }
+.delay-150 { animation-delay: .15s; }
+.delay-200 { animation-delay: .2s; }
+.delay-300 { animation-delay: .3s; }
+.delay-400 { animation-delay: .4s; }
+.delay-500 { animation-delay: .5s; }
+
+/* Start hidden for staggered reveals */
+.reveal { opacity: 0; }
+
+/* Hover lift */
+.lift { transition: transform .2s, box-shadow .2s; }
+.lift:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }

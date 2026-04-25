@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Catalog – SupplyLink</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <style>
+    .catalog-layout { display: flex; gap: 1.5rem; height: 100%; }
+
+    .filter-sidebar {
+      width: 220px; flex-shrink: 0;
+      background: #fff; border-radius: var(--radius-md);
+      border: 1px solid var(--border); padding: 1.25rem; height: fit-content;
+      position: sticky; top: calc(var(--topbar-h) + 1.5rem);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .filter-section { margin-bottom: 1.5rem; }
+    .filter-section-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--gray-400); margin-bottom: .75rem; }
+
+    .cat-btn {
+      display: flex; align-items: center; gap: .6rem;
+      width: 100%; padding: .55rem .75rem; border-radius: var(--radius-sm);
+      font-size: 13px; font-weight: 500; cursor: pointer;
+      transition: all .15s; border: none; color: var(--gray-600);
+      background: none; text-align: left;
+    }
+    .cat-btn:hover { background: var(--gray-50); color: var(--gray-900); }
+    .cat-btn.active { background: var(--primary-light); color: var(--primary); font-weight: 700; }
+    .cat-btn i { width: 16px; text-align: center; font-size: 13px; }
+    .cat-count { margin-left: auto; font-size: 11px; color: var(--gray-400); }
+
+    .catalog-main { flex: 1; min-width: 0; }
+
+    .catalog-toolbar { display: flex; align-items: center; gap: .75rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+    .result-count { font-size: 13px; color: var(--gray-500); white-space: nowrap; }
+    .result-count strong { color: var(--gray-900); }
+
+    .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 1rem; }
+
+    @media (max-width: 1100px) { .filter-sidebar { display: none; } }
+    @media (max-width: 640px) { .product-grid { grid-template-columns: 1fr 1fr; } }
+
+    .add-btn {
+      flex: 1; height: 36px;
+      background: var(--orange); color: #fff; border: none;
+      border-radius: var(--radius-sm); font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: all .18s; display: flex; align-items: center; justify-content: center; gap: .35rem;
+    }
+    .add-btn:hover { background: var(--orange-hover); box-shadow: var(--shadow-orange); }
+    .add-btn.added { background: var(--green-600); }
+
+    .loading-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 1rem; }
+    .skeleton-card { background: #fff; border-radius: var(--radius-md); border: 1px solid var(--border); overflow: hidden; }
+    .skeleton-img { height: 160px; }
+    .skeleton-body { padding: .85rem; }
+    .skeleton-line { height: 10px; border-radius: 4px; margin-bottom: .5rem; }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+    <aside id="sidebar" class="sidebar"></aside>
+
+    <div class="main-content">
+      <header id="topbar" class="topbar"></header>
+
+      <div class="content-area">
+        <!-- Search Toolbar -->
+        <div class="catalog-toolbar anim-fade-up">
+          <div class="search-wrap flex-1" style="max-width:420px">
+            <i class="fas fa-search search-icon"></i>
+            <input id="searchInput" class="input-field" style="height:42px;border-radius:var(--radius)" placeholder="Search brands, products…">
+          </div>
+
+          <div class="flex gap-2 overflow-x-auto hide-scroll pb-1" id="catTabs" style="flex:1">
+            <button class="btn btn-primary btn-sm flex-shrink-0 cat-filter-btn" data-cat="all">All</button>
+            <button class="btn btn-outline btn-sm flex-shrink-0 cat-filter-btn" data-cat="fmcg"><i class="fas fa-soap"></i> FMCG</button>
+            <button class="btn btn-outline btn-sm flex-shrink-0 cat-filter-btn" data-cat="grains"><i class="fas fa-wheat-awn"></i> Grains</button>
+            <button class="btn btn-outline btn-sm flex-shrink-0 cat-filter-btn" data-cat="dairy"><i class="fas fa-cow"></i> Dairy</button>
+            <button class="btn btn-outline btn-sm flex-shrink-0 cat-filter-btn" data-cat="snacks"><i class="fas fa-cookie-bite"></i> Snacks</button>
+            <button class="btn btn-outline btn-sm flex-shrink-0 cat-filter-btn" data-cat="beverages"><i class="fas fa-bottle-water"></i> Beverages</button>
+            <button class="btn btn-outline btn-sm flex-shrink-0 cat-filter-btn" data-cat="spices"><i class="fas fa-pepper-hot"></i> Spices</button>
+          </div>
+
+          <div class="result-count hide-sm" id="resultCount"><strong>0</strong> products</div>
+        </div>
+
+        <div class="catalog-layout">
+          <!-- Filter Sidebar (desktop) -->
+          <div class="filter-sidebar">
+            <div class="filter-section">
+              <div class="filter-section-title">Category</div>
+              <button class="cat-btn active" data-cat="all" onclick="setCategory('all', this)"><i class="fas fa-th"></i> All Products <span class="cat-count" id="count_all"></span></button>
+              <button class="cat-btn" data-cat="fmcg" onclick="setCategory('fmcg', this)"><i class="fas fa-soap"></i> FMCG <span class="cat-count" id="count_fmcg"></span></button>
+              <button class="cat-btn" data-cat="grains" onclick="setCategory('grains', this)"><i class="fas fa-wheat-awn"></i> Grains & Pulses <span class="cat-count" id="count_grains"></span></button>
+              <button class="cat-btn" data-cat="dairy" onclick="setCategory('dairy', this)"><i class="fas fa-cow"></i> Dairy <span class="cat-count" id="count_dairy"></span></button>
+              <button class="cat-btn" data-cat="snacks" onclick="setCategory('snacks', this)"><i class="fas fa-cookie-bite"></i> Snacks <span class="cat-count" id="count_snacks"></span></button>
+              <button class="cat-btn" data-cat="beverages" onclick="setCategory('beverages', this)"><i class="fas fa-bottle-water"></i> Beverages <span class="cat-count" id="count_beverages"></span></button>
+              <button class="cat-btn" data-cat="spices" onclick="setCategory('spices', this)"><i class="fas fa-pepper-hot"></i> Spices <span class="cat-count" id="count_spices"></span></button>
+            </div>
+
+            <div class="filter-section">
+              <div class="filter-section-title">Price Range</div>
+              <div style="font-size:12px;color:var(--gray-500)">₹5 – ₹200 per unit</div>
+            </div>
+
+            <div class="filter-section" style="margin-bottom:0">
+              <div class="filter-section-title">Availability</div>
+              <label class="flex items-center gap-2 cat-btn" style="cursor:pointer">
+                <input type="checkbox" checked style="accent-color:var(--primary)"> In Stock Only
+              </label>
+            </div>
+          </div>
+
+          <!-- Product Grid -->
+          <div class="catalog-main">
+            <div id="productGrid" class="product-grid">
+              <!-- Skeleton loading -->
+              ${Array(8).fill(`
+                <div class="skeleton-card">
+                  <div class="skeleton skeleton-img"></div>
+                  <div class="skeleton-body">
+                    <div class="skeleton skeleton-line" style="width:55%"></div>
+                    <div class="skeleton skeleton-line" style="width:85%"></div>
+                    <div class="skeleton skeleton-line" style="width:40%"></div>
+                  </div>
+                </div>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/firebase-config.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/catalog.js"></script>
+</body>
+</html>

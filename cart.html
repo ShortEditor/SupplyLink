@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Cart – SupplyLink</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <style>
+    .cart-layout { display: grid; grid-template-columns: 1fr 360px; gap: 1.5rem; align-items: start; }
+    @media (max-width: 960px) { .cart-layout { grid-template-columns: 1fr; } }
+
+    .cart-item {
+      background: #fff; border-radius: var(--radius-md); border: 1px solid var(--border);
+      padding: 1rem; display: flex; gap: 1rem; align-items: center;
+      box-shadow: var(--shadow-xs); transition: all .2s;
+    }
+    .cart-item:hover { border-color: var(--gray-200); box-shadow: var(--shadow-sm); }
+    .cart-item-img { width: 72px; height: 72px; border-radius: var(--radius-sm); object-fit: contain; background: var(--gray-50); padding: 6px; flex-shrink: 0; }
+    .cart-item-name { font-size: 14px; font-weight: 600; color: var(--gray-900); line-height: 1.35; }
+    .cart-item-meta { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+    .cart-item-price { font-size: 15px; font-weight: 800; color: var(--primary); }
+    .cart-item-savings { font-size: 11px; color: var(--green-600); font-weight: 600; }
+    .cart-item-subtotal { font-size: 13px; color: var(--gray-500); margin-top: 2px; }
+
+    .summary-card { background: #fff; border-radius: var(--radius-md); border: 1px solid var(--border); box-shadow: var(--shadow-sm); overflow: hidden; position: sticky; top: calc(var(--topbar-h) + 1.5rem); }
+    .summary-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 700; }
+    .summary-body { padding: 1.25rem; }
+    .summary-row { display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: .65rem; }
+    .summary-row.total { font-size: 16px; font-weight: 800; color: var(--gray-900); padding-top: .75rem; border-top: 1px solid var(--border); margin-top: .75rem; }
+    .summary-row .label { color: var(--gray-500); }
+    .summary-row.total .label { color: var(--gray-900); }
+
+    .payment-option {
+      border: 1.5px solid var(--border); border-radius: var(--radius);
+      padding: .85rem 1rem; cursor: pointer; transition: all .15s;
+      display: flex; align-items: center; gap: .85rem; margin-bottom: .6rem;
+    }
+    .payment-option:hover { border-color: var(--primary); background: var(--primary-light); }
+    .payment-option.selected { border-color: var(--primary); background: var(--primary-light); }
+    .payment-option input[type="radio"] { accent-color: var(--primary); width: 16px; height: 16px; }
+    .payment-icon { width: 32px; height: 32px; border-radius: var(--radius-xs); display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+    .payment-label { font-size: 13.5px; font-weight: 600; }
+    .payment-sub { font-size: 11.5px; color: var(--gray-400); }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-content">
+      <header id="topbar" class="topbar"></header>
+
+      <div class="content-area anim-fade-up">
+        <div class="flex items-center gap-3 mb-6">
+          <h1 class="h3">My Cart</h1>
+          <span class="badge badge-primary" id="cartCount">0 items</span>
+        </div>
+
+        <div id="cartRoot"><!-- Rendered by JS --></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/firebase-config.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    let selectedPayment = 'cod';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      app.checkAuth('store');
+      app.initLayout('cart', 'My Cart');
+      renderCart();
+    });
+
+    function renderCart() {
+      const cart = app.cart;
+      const root = document.getElementById('cartRoot');
+      document.getElementById('cartCount').textContent = `${cart.length} item${cart.length !== 1 ? 's' : ''}`;
+
+      if (cart.length === 0) {
+        root.innerHTML = `
+          <div class="empty-state card" style="padding:5rem 2rem">
+            <div style="font-size:64px;margin-bottom:1.25rem">🛒</div>
+            <div class="empty-state-title">Your cart is empty</div>
+            <p class="empty-state-desc">Add products from the catalog to get started.</p>
+            <a href="catalog.html" class="btn btn-orange btn-lg mt-5">Browse Products</a>
+          </div>
+        `;
+        return;
+      }
+
+      const total = app.getCartTotal();
+      const gst = Math.round(total * 0.05);
+      const grand = total + gst;
+      const available = app.store.creditLimit - app.store.creditUsed;
+
+      root.innerHTML = `
+        <div class="cart-layout">
+          <div class="flex flex-col gap-3" id="itemsList">
+            ${cart.map((item, i) => {
+              const savings = (item.mrp - item.price) * item.quantity;
+              return `
+              <div class="cart-item anim-fade-up" style="animation-delay:${i * 60}ms">
+                <img src="${item.image}" class="cart-item-img" alt="${item.name}" onerror="this.src='https://via.placeholder.com/72'">
+                <div class="flex-1 min-w-0">
+                  <div class="cart-item-name">${item.name}</div>
+                  <div class="cart-item-meta">${item.brand || ''} · ${item.unit}</div>
+                  <div class="flex items-center gap-3 mt-2">
+                    <span class="cart-item-price">${app.format(item.price)}</span>
+                    <span class="cart-item-savings">Save ${app.format(savings)}</span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end gap-2 flex-shrink-0">
+                  <div class="qty-stepper">
+                    <button onclick="modQty('${item.productId}', ${item.quantity - 10})">−</button>
+                    <input type="number" value="${item.quantity}" style="width:50px" readonly>
+                    <button onclick="modQty('${item.productId}', ${item.quantity + 10})">+</button>
+                  </div>
+                  <div class="cart-item-subtotal font-bold">${app.format(item.price * item.quantity)}</div>
+                  <button onclick="modQty('${item.productId}', 0)" style="font-size:12px;color:var(--red-600);cursor:pointer;font-weight:600;background:none;border:none">
+                    <i class="fas fa-trash-alt"></i> Remove
+                  </button>
+                </div>
+              </div>
+            `}).join('')}
+
+            <div class="card p-4 flex items-center gap-3" style="border:1.5px dashed var(--border)">
+              <i class="fas fa-tag text-orange text-xl"></i>
+              <input class="input-field" placeholder="Enter promo code" style="flex:1;border:none;background:none;padding:0;height:auto;font-size:14px">
+              <button class="btn btn-orange btn-sm">Apply</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="summary-card">
+              <div class="summary-header">Order Summary</div>
+              <div class="summary-body">
+                <div class="summary-row"><span class="label">Subtotal (${cart.length} items)</span><span class="font-semibold">${app.format(total)}</span></div>
+                <div class="summary-row"><span class="label">Delivery Fee</span><span class="font-semibold text-green">FREE</span></div>
+                <div class="summary-row"><span class="label">GST (5% est.)</span><span class="font-semibold">${app.format(gst)}</span></div>
+                <div class="summary-row total"><span class="label">Total</span><span style="color:var(--primary)">${app.format(grand)}</span></div>
+              </div>
+
+              <div style="padding:0 1.25rem 1rem">
+                <p style="font-size:11.5px;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.75rem">Payment Method</p>
+
+                <div class="payment-option selected" style="cursor:default;pointer-events:none">
+                  <input type="radio" name="pm" value="cod" checked>
+                  <div class="payment-icon bg-green-light" style="color:var(--green-600)"><i class="fas fa-money-bill-wave"></i></div>
+                  <div>
+                    <div class="payment-label">Cash on Delivery</div>
+                    <div class="payment-sub">Pay in cash when order is delivered</div>
+                  </div>
+                </div>
+
+                <button id="placeOrderBtn" class="btn btn-orange btn-full btn-lg mt-3" onclick="placeOrder()">
+                  <i class="fas fa-check-circle"></i> Place Order · ${app.format(grand)}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectPayment(val, el) {
+      selectedPayment = val;
+      document.querySelectorAll('.payment-option').forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+      el.querySelector('input[type="radio"]').checked = true;
+    }
+
+    function modQty(productId, qty) {
+      app.updateCartQty(productId, qty < 0 ? 0 : qty);
+      renderCart();
+    }
+
+    async function placeOrder() {
+      const btn = document.getElementById('placeOrderBtn');
+      btn.innerHTML = '<i class="fas fa-circle-notch anim-spin"></i> Placing Order…';
+      btn.disabled = true;
+
+      const total = app.getCartTotal() * 1.05;
+      const items = [...app.cart];
+
+      try {
+        const order = await app.placeOrder(items, selectedPayment, Math.round(total));
+        document.getElementById('cartRoot').innerHTML = `
+          <div class="card text-center py-16 px-8 anim-scale">
+            <div style="width:80px;height:80px;border-radius:50%;background:var(--green-light);display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;font-size:36px">✅</div>
+            <h2 class="h3 mb-2">Order Placed!</h2>
+            <p class="text-secondary mb-1">Order ID: <strong class="text-primary">${order.id}</strong></p>
+            <p class="text-sm text-muted mb-6">You'll receive delivery updates in your notifications.</p>
+            <div class="flex gap-3 justify-center">
+              <a href="orders.html" class="btn btn-outline">Track Order</a>
+              <a href="catalog.html" class="btn btn-orange">Continue Shopping</a>
+            </div>
+          </div>
+        `;
+        document.getElementById('cartCount').textContent = '0 items';
+      } catch (err) {
+        app.toast('Failed to place order. Please try again.', 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-check-circle"></i> Place Order';
+      }
+    }
+  </script>
+</body>
+</html>

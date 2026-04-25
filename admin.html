@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel – SupplyLink</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <style>
+    .admin-layout { display: flex; min-height: 100vh; }
+    .admin-sidebar {
+      width: 220px; background: var(--gray-900); display: flex; flex-direction: column;
+      position: fixed; left: 0; top: 0; height: 100vh; z-index: 50; overflow-y: auto;
+      transition: transform 0.28s cubic-bezier(.4,0,.2,1);
+    }
+    .admin-logo { height: var(--topbar-h); display:flex; align-items:center; padding:0 20px; gap:10px; border-bottom:1px solid rgba(255,255,255,.07); flex-shrink:0; }
+    .admin-logo-text { font-size:17px; font-weight:900; color:#fff; letter-spacing:-0.04em; }
+    .admin-badge { background: #ef4444; color:#fff; font-size:10px; font-weight:800; padding:2px 7px; border-radius:99px; }
+    .admin-nav { flex:1; padding:12px 0; }
+    .admin-tab-btn {
+      display:flex; align-items:center; gap:10px; width:100%; padding:10px 20px;
+      color: #94a3b8; font-size:13.5px; font-weight:500; border:none; background:none;
+      cursor:pointer; border-left:3px solid transparent; transition:all .15s; text-align:left;
+    }
+    .admin-tab-btn:hover { color:#cbd5e1; background:rgba(255,255,255,.04); }
+    .admin-tab-btn.active { color:#93c5fd; background:rgba(59,130,246,.12); border-left-color:#3b82f6; }
+    .admin-tab-btn i { width:17px; text-align:center; font-size:14px; flex-shrink:0; }
+    .admin-content { margin-left:220px; flex:1; }
+    .admin-topbar { background:#fff; border-bottom:1px solid var(--border); height:var(--topbar-h); display:flex; align-items:center; justify-content:space-between; padding:0 1.5rem; position:sticky; top:0; z-index:40; gap:1rem; }
+
+    /* Mobile hamburger */
+    .admin-hamburger { display:none; align-items:center; justify-content:center; width:38px; height:38px; border-radius:var(--radius-sm); color:var(--gray-600); cursor:pointer; transition:background .15s; font-size:18px; flex-shrink:0; border:none; background:none; }
+    .admin-hamburger:hover { background:var(--gray-100); }
+    /* Overlay */
+    .admin-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:45; backdrop-filter:blur(3px); }
+    .admin-overlay.open { display:block; }
+
+    .tab-panel { display:none; }
+    .tab-panel.active { display:block; }
+
+    .kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:1.5rem; }
+
+    @media (max-width:900px) {
+      .kpi-grid { grid-template-columns:repeat(2,1fr); }
+      .admin-sidebar { transform:translateX(-100%); }
+      .admin-sidebar.open { transform:translateX(0); box-shadow:4px 0 24px rgba(0,0,0,.3); }
+      .admin-content { margin-left:0; }
+      .admin-hamburger { display:flex; }
+      .p-6 { padding:1rem !important; }
+    }
+    @media (max-width:480px) {
+      .kpi-grid { grid-template-columns:1fr 1fr; }
+    }
+
+    .product-thumb { width:44px;height:44px;border-radius:var(--radius-sm);object-fit:contain;background:var(--gray-50);padding:4px;flex-shrink:0; }
+
+    .status-select {
+      -webkit-appearance:none; padding:.35rem .85rem; height:34px;
+      border:1.5px solid var(--border); border-radius:var(--radius-sm);
+      font-size:12.5px; font-weight:600; cursor:pointer; background:#fff; color:var(--gray-700);
+      transition:border-color .15s;
+    }
+    .status-select:focus { border-color:var(--primary); outline:none; }
+
+    /* Cloudinary image upload area */
+    .img-upload-area { border:2px dashed var(--border); border-radius:var(--radius-md); padding:1.5rem 1rem; text-align:center; cursor:pointer; transition:all .2s; background:var(--gray-50); }
+    .img-upload-area:hover { border-color:var(--primary); background:var(--primary-light); }
+    .img-upload-area.has-image { border-style:solid; border-color:var(--green-600); background:#f0fdf4; }
+    .img-upload-btn { background:var(--primary); color:#fff; border:none; border-radius:var(--radius-sm); padding:.5rem 1.1rem; font-size:13px; font-weight:600; cursor:pointer; transition:all .2s; font-family:inherit; display:inline-flex; align-items:center; gap:.4rem; }
+    .img-upload-btn:hover { background:var(--primary-dark); }
+  </style>
+</head>
+<body>
+  <div class="admin-layout">
+    <!-- Mobile overlay -->
+    <div id="adminOverlay" class="admin-overlay"></div>
+    <!-- Admin Sidebar -->
+    <aside id="adminSidebar" class="admin-sidebar">
+      <div class="admin-logo">
+        <div class="logo-icon" style="width:30px;height:30px;font-size:14px"><i class="fas fa-shield-halved"></i></div>
+        <div class="admin-logo-text">Admin</div>
+        <span class="admin-badge">PRO</span>
+      </div>
+      <nav class="admin-nav">
+        <button class="admin-tab-btn active" data-tab="overview"><i class="fas fa-chart-pie"></i>Overview</button>
+        <button class="admin-tab-btn" data-tab="orders"><i class="fas fa-truck-fast"></i>Live Orders</button>
+        <button class="admin-tab-btn" data-tab="products"><i class="fas fa-boxes-stacked"></i>Products</button>
+        <button class="admin-tab-btn" data-tab="stores"><i class="fas fa-store"></i>Stores</button>
+      </nav>
+      <div style="padding:14px;border-top:1px solid rgba(255,255,255,.07);flex-shrink:0">
+        <button onclick="app.logout()" class="btn btn-full btn-sm" style="background:rgba(239,68,68,.12);color:#fca5a5;border:1px solid rgba(239,68,68,.25)">
+          <i class="fas fa-sign-out-alt"></i> Exit Admin
+        </button>
+      </div>
+    </aside>
+
+    <div class="admin-content">
+      <div class="admin-topbar">
+        <div class="flex items-center gap-3">
+          <button class="admin-hamburger" id="adminMenuToggle"><i class="fas fa-bars"></i></button>
+          <div>
+            <span class="font-bold text-md">Admin Panel</span>
+            <span class="badge badge-red ml-3 hide-sm">Admin Access</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div id="liveTag" class="badge badge-green"><i class="fas fa-circle anim-pulse" style="font-size:6px"></i> Live</div>
+          <div class="avatar avatar-md" id="adminInitials">A</div>
+        </div>
+      </div>
+
+      <div class="p-6">
+        <!-- OVERVIEW TAB -->
+        <div class="tab-panel active" id="tab-overview">
+          <h2 class="h3 mb-5">Platform Overview</h2>
+          <div class="kpi-grid">
+            <div class="stat-card" style="border-left:3px solid var(--primary)">
+              <div class="stat-card-icon bg-primary-light text-primary"><i class="fas fa-store"></i></div>
+              <div class="stat-card-value" id="kpiStores">—</div>
+              <div class="stat-card-label">Registered Stores</div>
+              <div class="stat-card-sub mt-2">Total store accounts</div>
+            </div>
+            <div class="stat-card" style="border-left:3px solid var(--orange)">
+              <div class="stat-card-icon bg-orange-light text-orange"><i class="fas fa-truck-fast"></i></div>
+              <div class="stat-card-value" id="kpiOrders">—</div>
+              <div class="stat-card-label">Active Orders</div>
+              <div class="stat-card-sub">Total orders tracked</div>
+            </div>
+            <div class="stat-card" style="border-left:3px solid var(--green-600)">
+              <div class="stat-card-icon bg-green-light text-green"><i class="fas fa-indian-rupee-sign"></i></div>
+              <div class="stat-card-value" id="kpiRevenue">—</div>
+              <div class="stat-card-label">Total Revenue</div>
+              <div class="stat-card-sub mt-2">From all orders</div>
+            </div>
+            <div class="stat-card" style="border-left:3px solid #8b5cf6">
+              <div class="stat-card-icon" style="background:#ede9fe;color:#7c3aed"><i class="fas fa-boxes-stacked"></i></div>
+              <div class="stat-card-value" id="kpiProducts">—</div>
+              <div class="stat-card-label">Products Listed</div>
+            </div>
+          </div>
+
+          <div class="card p-5">
+            <div class="font-bold mb-4">Recent Activity</div>
+            <div id="recentActivity">
+              <p class="text-sm text-secondary">Loading live data…</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ORDERS TAB -->
+        <div class="tab-panel" id="tab-orders">
+          <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
+            <h2 class="h3">Live Order Management</h2>
+            <div class="badge badge-primary"><i class="fas fa-satellite-dish mr-1"></i> Real-Time Feed</div>
+          </div>
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="data-table">
+                <thead><tr>
+                  <th>Order ID</th>
+                  <th>Store</th>
+                  <th>Amount</th>
+                  <th>Payment</th>
+                  <th>Status</th>
+                  <th>Update</th>
+                </tr></thead>
+                <tbody id="ordersTable">
+                  <tr><td colspan="6" class="text-center text-secondary py-8">Loading real-time orders…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- PRODUCTS TAB -->
+        <div class="tab-panel" id="tab-products">
+          <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
+            <h2 class="h3">Product Catalog</h2>
+            <button class="btn btn-orange" onclick="openProductModal()"><i class="fas fa-plus"></i> Add Product</button>
+          </div>
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="data-table">
+                <thead><tr>
+                  <th>Product</th>
+                  <th>Brand</th>
+                  <th>Category</th>
+                  <th>Wholesale</th>
+                  <th>MRP</th>
+                  <th>Stock</th>
+                  <th>Actions</th>
+                </tr></thead>
+                <tbody id="productsTable">
+                  <tr><td colspan="7" class="text-center text-secondary py-8">Loading products…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- STORES TAB -->
+        <div class="tab-panel" id="tab-stores">
+          <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
+            <h2 class="h3">Registered Stores</h2>
+            <div class="badge badge-primary"><span id="storeCountDisplay">—</span> stores</div>
+          </div>
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="data-table">
+                <thead><tr>
+                  <th>Store Name</th>
+                  <th>Owner</th>
+                  <th>Mobile</th>
+                  <th>Address</th>
+                  <th>Credit Limit</th>
+                  <th>Registered On</th>
+                  <th>Actions</th>
+                </tr></thead>
+                <tbody id="storesTable">
+                  <tr><td colspan="7" class="text-center text-secondary py-8">Loading stores…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product Modal -->
+  <div id="productModal" class="modal-overlay hidden">
+    <div class="modal" style="max-width:560px">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">Add New Product</div>
+        <button onclick="closeProductModal()" class="btn-icon btn-ghost"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal-body">
+        <form id="productForm" onsubmit="saveProduct(event)">
+          <input type="hidden" id="pm_id">
+          <div class="grid-2 gap-4">
+            <div class="input-group" style="grid-column:1/-1">
+              <label class="input-label">Product Name *</label>
+              <input id="pm_name" class="input-field" required>
+            </div>
+            <div class="input-group">
+              <label class="input-label">Wholesale Price (₹) *</label>
+              <input type="number" id="pm_price" class="input-field" required min="1">
+            </div>
+            <div class="input-group">
+              <label class="input-label">MRP (₹) *</label>
+              <input type="number" id="pm_mrp" class="input-field" required min="1">
+            </div>
+            <div class="input-group">
+              <label class="input-label">Stock Qty *</label>
+              <input type="number" id="pm_stock" class="input-field" required min="0">
+            </div>
+            <div class="input-group">
+              <label class="input-label">MOQ *</label>
+              <input type="number" id="pm_moq" class="input-field" required min="1">
+            </div>
+            <div class="input-group">
+              <label class="input-label">Category *</label>
+              <select id="pm_cat" class="input-field">
+                <option value="fmcg">FMCG</option>
+                <option value="grains">Grains & Pulses</option>
+                <option value="dairy">Dairy</option>
+                <option value="snacks">Snacks</option>
+                <option value="beverages">Beverages</option>
+                <option value="spices">Spices</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label class="input-label">Brand *</label>
+              <input id="pm_brand" class="input-field" required>
+            </div>
+            <div class="input-group">
+              <label class="input-label">Unit (e.g. 1kg) *</label>
+              <input id="pm_unit" class="input-field" required>
+            </div>
+            <div class="input-group" style="grid-column:1/-1">
+                <label class="input-label">Product Image
+                  <span style="color:var(--gray-400);font-weight:400">
+                    — Upload via Cloudinary or paste a URL
+                  </span>
+                </label>
+                <!-- Hidden field that holds the final image URL -->
+                <input type="hidden" id="pm_image">
+                <!-- Upload area -->
+                <div id="imgUploadArea" class="img-upload-area" onclick="openCloudinaryWidget()">
+                  <div id="imgUploadPlaceholder">
+                    <i class="fas fa-cloud-upload-alt" style="font-size:32px;color:var(--gray-300);margin-bottom:.5rem"></i>
+                    <div class="text-sm text-muted mb-3">Click to upload an image</div>
+                    <button type="button" class="img-upload-btn">
+                      <i class="fas fa-upload"></i> Choose / Upload Image
+                    </button>
+                  </div>
+                  <div id="imgUploadPreview" style="display:none">
+                    <img id="pm_preview_img" style="height:90px;border-radius:var(--radius-sm);object-fit:contain;margin:0 auto" alt="Preview">
+                    <div class="text-xs text-muted mt-2" id="imgUploadName"></div>
+                    <button type="button" class="btn btn-outline btn-sm mt-2" onclick="clearImage(event)">
+                      <i class="fas fa-times mr-1"></i>Remove
+                    </button>
+                  </div>
+                </div>
+                <div style="margin-top:.65rem">
+                  <label class="text-xs text-muted" style="display:block;margin-bottom:.3rem">Or paste image URL directly:</label>
+                  <input id="pm_image_url" class="input-field" placeholder="https://example.com/product.jpg"
+                    style="font-size:12px" oninput="setImageFromUrl(this.value)">
+                </div>
+              </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button onclick="closeProductModal()" class="btn btn-outline">Cancel</button>
+        <button onclick="saveProduct(event)" class="btn btn-orange" id="saveProdBtn">Save Product</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cloudinary Upload Widget (free CDN) -->
+  <script src="https://upload-widget.cloudinary.com/global/all.js" type="text/javascript"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

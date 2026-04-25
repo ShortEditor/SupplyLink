@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Store Profile – SupplyLink</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <style>
+    .profile-layout { display: grid; grid-template-columns: 280px 1fr; gap: 1.5rem; }
+    @media (max-width: 900px) { .profile-layout { grid-template-columns: 1fr; } }
+    .profile-card { background:#fff; border-radius:var(--radius-md); border:1px solid var(--border); box-shadow:var(--shadow-xs); }
+    .profile-card-header { background: linear-gradient(135deg, #1a44c2, #2563eb); padding:2rem 1.5rem; text-align:center; border-radius:var(--radius-md) var(--radius-md) 0 0; }
+    .profile-avatar { width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:#fff;margin:0 auto 1rem; border:3px solid rgba(255,255,255,.3); }
+    .profile-name { font-size:17px;font-weight:800;color:#fff;margin-bottom:.25rem; }
+    .profile-meta { font-size:12.5px;color:rgba(255,255,255,.7); }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-content">
+      <header id="topbar" class="topbar"></header>
+      <div class="content-area anim-fade-up">
+        <h1 class="h3 mb-6">Store Profile</h1>
+        <div class="profile-layout">
+          <!-- Left -->
+          <div class="flex flex-col gap-4">
+            <div class="profile-card">
+              <div class="profile-card-header">
+                <div class="profile-avatar" id="profileInitials">S</div>
+                <div class="profile-name" id="profileName">Store Name</div>
+                <div class="profile-meta" id="profileOwner">Owner Name</div>
+              </div>
+              <div class="p-5">
+                <div class="flex items-center justify-between mb-3">
+                  <span class="badge badge-green"><i class="fas fa-check-circle"></i> Verified Store</span>
+                  <span class="text-xs text-muted" id="memberSince"></span>
+                </div>
+                <div class="flex flex-col gap-2 mt-3 pt-3 border-t">
+                  <div class="flex items-center gap-2 text-sm text-secondary"><i class="fas fa-phone w-4 text-primary"></i><span id="profilePhone">—</span></div>
+                  <div class="flex items-center gap-2 text-sm text-secondary"><i class="fas fa-map-marker-alt w-4 text-primary"></i><span id="profileAddr" class="line-clamp-2">—</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card p-5">
+              <div class="font-bold mb-4">Credit Summary</div>
+              <div class="flex justify-between text-sm mb-2"><span class="text-secondary">Credit Limit</span><span class="font-bold" id="climit">₹—</span></div>
+              <div class="flex justify-between text-sm mb-2"><span class="text-secondary">Used</span><span class="font-bold text-red" id="cused">₹—</span></div>
+              <div class="flex justify-between text-sm"><span class="text-secondary">Available</span><span class="font-bold text-green" id="cavail">₹—</span></div>
+              <a href="payments.html" class="btn btn-outline-primary btn-full btn-sm mt-4">View Payment Details</a>
+            </div>
+
+            <div class="card p-5">
+              <div class="font-bold mb-3">Quick Links</div>
+              <div class="flex flex-col gap-1">
+                <a href="#" class="flex items-center gap-2 text-sm text-secondary py-2 hover:text-primary transition rounded px-1"><i class="fas fa-headset w-4"></i>Contact Support</a>
+                <a href="#" class="flex items-center gap-2 text-sm text-secondary py-2 hover:text-primary transition rounded px-1"><i class="fas fa-file-invoice w-4"></i>Billing Guide</a>
+                <a href="#" class="flex items-center gap-2 text-sm text-secondary py-2 hover:text-primary transition rounded px-1"><i class="fas fa-circle-question w-4"></i>Help Center</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Edit Form -->
+          <div class="card p-6">
+            <div class="font-bold text-md mb-6 pb-3 border-b">Edit Business Details</div>
+            <form id="profileForm" onsubmit="saveProfile(event)">
+              <div class="grid-2 gap-4 mb-4 sm-grid-1">
+                <div class="input-group">
+                  <label class="input-label">Store Name *</label>
+                  <input id="f_store" class="input-field" required>
+                </div>
+                <div class="input-group">
+                  <label class="input-label">Owner Name *</label>
+                  <input id="f_owner" class="input-field" required>
+                </div>
+                <div class="input-group">
+                  <label class="input-label">Mobile Number</label>
+                  <input id="f_phone" class="input-field" style="background:var(--gray-100)" readonly>
+                </div>
+                <div class="input-group">
+                  <label class="input-label">Email Address</label>
+                  <input id="f_email" class="input-field" type="email" placeholder="store@example.com">
+                </div>
+              </div>
+              <div class="input-group mb-4">
+                <label class="input-label">Full Store Address *</label>
+                <textarea id="f_addr" class="input-field" rows="3" required></textarea>
+              </div>
+              <div class="grid-2 gap-4 mb-6 sm-grid-1">
+                <div class="input-group">
+                  <label class="input-label">GSTIN (Optional)</label>
+                  <input id="f_gst" class="input-field" placeholder="22AAAAA0000A1Z5" style="text-transform:uppercase">
+                </div>
+                <div class="input-group">
+                  <label class="input-label">FSSAI License No.</label>
+                  <input id="f_fssai" class="input-field" placeholder="21519999000123">
+                </div>
+              </div>
+              <div class="flex justify-end gap-3">
+                <button type="button" class="btn btn-outline" onclick="loadForm()">Reset</button>
+                <button type="submit" class="btn btn-primary" id="saveBtn"><i class="fas fa-save"></i> Save Changes</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/firebase-config.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      app.checkAuth('store');
+      app.initLayout('profile', 'Store Profile');
+      loadForm();
+    });
+
+    function loadForm() {
+      const s = app.store;
+      document.getElementById('profileInitials').textContent = s.name.charAt(0);
+      document.getElementById('profileName').textContent = s.name;
+      document.getElementById('profileOwner').textContent = s.owner;
+      document.getElementById('profilePhone').textContent = s.phone;
+      document.getElementById('profileAddr').textContent = s.address;
+      document.getElementById('memberSince').textContent = 'Since ' + (s.memberSince || 'Jan 2025');
+      document.getElementById('climit').textContent = app.format(s.creditLimit);
+      document.getElementById('cused').textContent = app.format(s.creditUsed);
+      document.getElementById('cavail').textContent = app.format(s.creditLimit - s.creditUsed);
+
+      document.getElementById('f_store').value = s.name;
+      document.getElementById('f_owner').value = s.owner;
+      document.getElementById('f_phone').value = s.phone;
+      document.getElementById('f_addr').value = s.address;
+      document.getElementById('f_gst').value = s.gst || '';
+    }
+
+    function saveProfile(e) {
+      e.preventDefault();
+      const btn = document.getElementById('saveBtn');
+      btn.innerHTML = '<i class="fas fa-circle-notch anim-spin"></i> Saving…';
+      btn.disabled = true;
+
+      const updates = {
+        name: document.getElementById('f_store').value,
+        owner: document.getElementById('f_owner').value,
+        address: document.getElementById('f_addr').value,
+        gst: document.getElementById('f_gst').value.toUpperCase(),
+      };
+
+      setTimeout(() => {
+        app.updateStore(updates);
+        loadForm();
+        btn.innerHTML = '<i class="fas fa-save"></i> Save Changes';
+        btn.disabled = false;
+        app.toast('Profile updated successfully');
+      }, 700);
+    }
+  </script>
+</body>
+</html>

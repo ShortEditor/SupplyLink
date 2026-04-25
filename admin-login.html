@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SupplyLink Admin</title>
+  <!-- No indexing — keep this page private -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <style>
+    body { min-height:100vh; display:flex; align-items:center; justify-content:center; background:#0f172a; }
+    .admin-login-box {
+      width: 100%; max-width: 400px; margin: 1rem;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 2.5rem;
+      box-shadow: 0 25px 50px rgba(0,0,0,.5);
+    }
+    .al-logo { display:flex;align-items:center;gap:.65rem;margin-bottom:2rem; }
+    .al-logo-icon { width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#1d4ed8);display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff; }
+    .al-logo-text { font-size:18px;font-weight:900;letter-spacing:-.04em;color:#f1f5f9; }
+    .al-logo-badge { font-size:10px;font-weight:800;background:#ef4444;color:#fff;padding:2px 8px;border-radius:99px;margin-left:4px; }
+    .al-title { font-size:22px;font-weight:800;color:#f1f5f9;margin-bottom:.35rem;letter-spacing:-.03em; }
+    .al-sub { font-size:13px;color:#64748b;margin-bottom:2rem; }
+    .al-label { display:block;font-size:12px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem; }
+    .al-input {
+      width:100%; padding:.75rem 1rem; font-size:14px;
+      background:#0f172a; color:#f1f5f9;
+      border:1.5px solid #334155; border-radius:10px;
+      outline:none; transition:border-color .2s;
+      font-family:inherit; box-sizing:border-box;
+    }
+    .al-input:focus { border-color:#3b82f6; }
+    .al-input::placeholder { color:#475569; }
+    .al-btn {
+      width:100%; padding:.85rem; margin-top:1.5rem;
+      background:linear-gradient(135deg,#2563eb,#1d4ed8);
+      color:#fff; font-size:14px; font-weight:700;
+      border:none; border-radius:10px; cursor:pointer;
+      display:flex; align-items:center; justify-content:center; gap:.6rem;
+      transition:opacity .2s; font-family:inherit;
+    }
+    .al-btn:hover { opacity:.9; }
+    .al-btn:disabled { opacity:.5; cursor:not-allowed; }
+    .al-error {
+      background:#450a0a; border:1px solid #7f1d1d; color:#fca5a5;
+      border-radius:8px; padding:.65rem .9rem; font-size:13px;
+      margin-bottom:1rem; display:none; align-items:center; gap:.5rem;
+    }
+    .al-error.show { display:flex; }
+    .al-divider { height:1px;background:#1e293b;margin:1.5rem -2.5rem; }
+    .al-back { text-align:center;margin-top:1.25rem; }
+    .al-back a { font-size:12.5px;color:#475569;text-decoration:none;} 
+    .al-back a:hover { color:#94a3b8; }
+    .input-group-al { margin-bottom:1.25rem; }
+  </style>
+</head>
+<body>
+  <div class="admin-login-box anim-fade-up">
+    <div class="al-logo">
+      <div class="al-logo-icon"><i class="fas fa-shield-halved"></i></div>
+      <div>
+        <span class="al-logo-text">SupplyLink</span>
+        <span class="al-logo-badge">ADMIN</span>
+      </div>
+    </div>
+
+    <div class="al-title">Admin Access</div>
+    <div class="al-sub">Restricted area — authorised personnel only</div>
+
+    <!-- Welcome-back banner (shown when device is remembered) -->
+    <div id="alWelcome" style="display:none;background:#172554;border:1px solid #1e40af;border-radius:10px;padding:.65rem 1rem;margin-bottom:1.25rem;display:none;align-items:center;gap:.65rem">
+      <i class="fas fa-shield-check" style="color:#60a5fa;font-size:16px"></i>
+      <div>
+        <div style="font-size:13px;font-weight:700;color:#93c5fd">Trusted Device</div>
+        <div style="font-size:12px;color:#64748b" id="alWelcomeText">Admin account remembered</div>
+      </div>
+      <button onclick="clearAdminDevice()" title="Clear saved device"
+        style="margin-left:auto;background:none;border:none;color:#475569;cursor:pointer;font-size:11px;font-weight:600;text-decoration:underline">Clear</button>
+    </div>
+
+    <div class="al-error" id="alError"><i class="fas fa-times-circle"></i><span id="alErrorText"></span></div>
+
+    <div class="input-group-al">
+      <label class="al-label">Admin Email</label>
+      <input id="alEmail" class="al-input" type="email" placeholder="admin@yourdomain.com" autocomplete="email" autocapitalize="none">
+    </div>
+    <div class="input-group-al">
+      <label class="al-label">Password</label>
+      <input id="alPw" class="al-input" type="password" placeholder="••••••••" autocomplete="current-password">
+    </div>
+
+    <button id="alBtn" class="al-btn" onclick="adminLogin()">
+      <i class="fas fa-shield-halved"></i> Sign In as Admin
+    </button>
+
+    <div class="al-back">
+      <a href="index.html"><i class="fas fa-arrow-left" style="font-size:11px;margin-right:4px"></i>Back to store login</a>
+    </div>
+  </div>
+
+  <script src="js/firebase-config.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    // If already logged in as admin, go straight to panel
+    if (app.local.user?.type === 'admin') {
+      window.location.href = 'admin.html';
+    }
+
+    // ── Trusted device: restore saved admin email ──
+    (function restoreAdminDevice() {
+      const savedEmail = localStorage.getItem('sl_admin_email');
+      if (!savedEmail) return;
+      const emailEl = document.getElementById('alEmail');
+      const pwEl    = document.getElementById('alPw');
+      const banner  = document.getElementById('alWelcome');
+      const txt     = document.getElementById('alWelcomeText');
+      if (emailEl) emailEl.value = savedEmail;
+      if (banner)  { banner.style.display = 'flex'; }
+      if (txt)     { txt.textContent = savedEmail; }
+      // Auto-focus password since email is pre-filled
+      if (pwEl) setTimeout(() => pwEl.focus(), 150);
+    })();
+
+    function clearAdminDevice() {
+      localStorage.removeItem('sl_admin_email');
+      document.getElementById('alWelcome').style.display = 'none';
+      document.getElementById('alEmail').value = '';
+      document.getElementById('alEmail').focus();
+      app && app.toast && app.toast('Saved device cleared', 'info');
+    }
+
+    function showError(msg) {
+      document.getElementById('alErrorText').textContent = msg;
+      document.getElementById('alError').classList.add('show');
+    }
+
+    async function adminLogin() {
+      const email = document.getElementById('alEmail').value.trim();
+      const pw    = document.getElementById('alPw').value;
+
+      if (!email || !pw) { showError('Enter your admin email and password.'); return; }
+
+      const btn = document.getElementById('alBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-circle-notch anim-spin"></i> Verifying…';
+
+      try {
+        const result = await app.loginWithEmail(email, pw);
+
+        if (result.role !== 'admin') {
+          // Credentials are valid but not admin — reject
+          app.logout();
+          showError('This account does not have admin access.');
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fas fa-shield-halved"></i> Sign In as Admin';
+          return;
+        }
+
+        // Save admin email for trusted-device restore
+        localStorage.setItem('sl_admin_email', email);
+        window.location.href = 'admin.html';
+      } catch (err) {
+        const msgs = {
+          'auth/user-not-found':        'No admin account found.',
+          'auth/wrong-password':         'Incorrect password.',
+          'auth/invalid-credential':     'Invalid email or password.',
+          'auth/too-many-requests':      'Too many attempts. Try later.',
+          'auth/network-request-failed': 'Network error.',
+        };
+        showError(msgs[err.code] || 'Login failed.');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-shield-halved"></i> Sign In as Admin';
+      }
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') adminLogin(); });
+  </script>
+</body>
+</html>

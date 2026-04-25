@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard – SupplyLink</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <style>
+    .greeting-wrap { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .greeting-time { font-size: 12px; color: var(--gray-400); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-bottom: .35rem; }
+    .greeting-title { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; color: var(--gray-900); }
+    .greeting-title span { color: var(--primary); }
+    .greeting-sub { font-size: 13.5px; color: var(--gray-500); margin-top: .25rem; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+    @media (max-width: 900px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .stats-grid { grid-template-columns: 1fr 1fr; } }
+    .two-col { display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; }
+    @media (max-width: 1100px) { .two-col { grid-template-columns: 1fr; } }
+    .cat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: .75rem; }
+    @media (max-width: 800px) { .cat-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 480px) { .cat-grid { grid-template-columns: repeat(2, 1fr) !important; } }
+    .cat-chip { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1rem .75rem; display: flex; flex-direction: column; align-items: center; gap: .5rem; cursor: pointer; transition: all .2s; text-decoration: none; box-shadow: var(--shadow-xs); }
+    .cat-chip:hover { border-color: var(--primary-100); background: var(--primary-light); transform: translateY(-2px); box-shadow: var(--shadow-blue); }
+    .cat-chip-icon { width: 44px; height: 44px; border-radius: var(--radius); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .cat-chip-label { font-size: 12px; font-weight: 600; color: var(--gray-700); text-align: center; }
+    .order-track-card { background: #fff; border-radius: var(--radius-md); border: 1px solid var(--border); padding: 1.25rem; margin-bottom: 1rem; box-shadow: var(--shadow-xs); }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+    .section-title { font-size: 15px; font-weight: 700; color: var(--gray-900); }
+    .section-link { font-size: 12.5px; font-weight: 600; color: var(--primary); }
+    .reorder-item { display: flex; align-items: center; gap: .75rem; padding: .75rem; border-radius: var(--radius); cursor: pointer; transition: background .15s; }
+    .reorder-item:hover { background: var(--gray-50); }
+    .reorder-name { font-size: 13px; font-weight: 600; color: var(--gray-800); }
+    .reorder-sub { font-size: 11.5px; color: var(--gray-400); }
+    .notif-item { display: flex; gap: .75rem; padding: .85rem 0; border-bottom: 1px solid var(--gray-100); }
+    .notif-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .notif-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+    <aside id="sidebar" class="sidebar"></aside>
+
+    <div class="main-content">
+      <header id="topbar" class="topbar"></header>
+
+      <div class="content-area anim-fade-up">
+        <!-- Greeting -->
+        <div class="greeting-wrap">
+          <div>
+            <div class="greeting-time" id="greetTime"></div>
+            <h1 class="greeting-title">Welcome, <span id="greetName">there</span> 👋</h1>
+            <p class="greeting-sub" id="storeName">Set up your store profile to get started</p>
+          </div>
+          <a href="catalog.html" class="btn btn-orange btn-lg">
+            <i class="fas fa-plus"></i> Place New Order
+          </a>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid mb-6 reveal anim-fade-up delay-100">
+          <div class="stat-card" style="border-left:3px solid var(--primary)">
+            <div class="stat-card-icon bg-primary-light text-primary"><i class="fas fa-wallet"></i></div>
+            <div class="stat-card-value" id="statCreditAvail">—</div>
+            <div class="stat-card-label">Credit Available</div>
+            <div style="margin-top:.6rem">
+              <div style="width:100%;height:5px;background:var(--gray-100);border-radius:99px;overflow:hidden">
+                <div id="creditBar" style="height:100%;background:var(--primary);border-radius:99px;width:0%;transition:width .8s ease"></div>
+              </div>
+              <div class="stat-card-sub" id="creditPct"></div>
+            </div>
+          </div>
+
+          <div class="stat-card" style="border-left:3px solid var(--orange)">
+            <div class="stat-card-icon bg-orange-light text-orange"><i class="fas fa-truck-fast"></i></div>
+            <div class="stat-card-value" id="statActiveOrders">0</div>
+            <div class="stat-card-label">Active Orders</div>
+            <a href="orders.html" class="stat-card-sub text-orange mt-2 inline-flex items-center gap-1 font-semibold">Track now <i class="fas fa-arrow-right text-xs"></i></a>
+          </div>
+
+          <div class="stat-card" style="border-left:3px solid var(--green-600)">
+            <div class="stat-card-icon bg-green-light text-green"><i class="fas fa-arrow-trend-up"></i></div>
+            <div class="stat-card-value" id="statSavings">₹0</div>
+            <div class="stat-card-label">Total Savings</div>
+            <div class="stat-card-sub mt-2" id="statSavingsTrend">Across all orders</div>
+          </div>
+
+          <div class="stat-card" style="border-left:3px solid #8b5cf6">
+            <div class="stat-card-icon" style="background:#ede9fe;color:#7c3aed"><i class="fas fa-repeat"></i></div>
+            <div class="stat-card-value" id="statTotalOrders">0</div>
+            <div class="stat-card-label">Total Orders</div>
+            <div class="stat-card-sub" id="statTotalOrdersSub">Lifetime orders</div>
+          </div>
+        </div>
+
+        <!-- Promo Banner -->
+        <div class="promo-banner mb-6 reveal anim-fade-up delay-150">
+          <div class="flex items-center justify-between flex-wrap gap-4" style="position:relative;z-index:1">
+            <div>
+              <div class="badge badge-orange mb-2">NEW ARRIVALS</div>
+              <h3 style="font-size:20px;font-weight:800;color:#fff;letter-spacing:-0.03em">Products are added by your supplier in real time</h3>
+              <p style="color:rgba(255,255,255,.7);font-size:13px;margin-top:.35rem">Browse the catalog to see the latest wholesale products and pricing.</p>
+            </div>
+            <a href="catalog.html" class="btn btn-orange lift" style="white-space:nowrap">
+              <i class="fas fa-arrow-right"></i> Browse Now
+            </a>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <!-- Left Column -->
+          <div>
+            <div class="section-header">
+              <div class="section-title"><i class="fas fa-truck-fast text-orange mr-2"></i>Live Delivery Tracker</div>
+              <a href="orders.html" class="section-link">All Orders <i class="fas fa-angle-right"></i></a>
+            </div>
+            <div id="activeOrderCard">
+              <div class="order-track-card text-center py-4">
+                <div class="skeleton" style="height:12px;width:60%;margin:0 auto .75rem;border-radius:99px"></div>
+                <div class="skeleton" style="height:16px;width:40%;margin:0 auto;border-radius:99px"></div>
+              </div>
+            </div>
+
+            <div class="section-header mt-4">
+              <div class="section-title">Shop by Category</div>
+              <a href="catalog.html" class="section-link">View All</a>
+            </div>
+            <div class="cat-grid mb-6">
+              <a href="catalog.html?cat=fmcg" class="cat-chip">
+                <div class="cat-chip-icon" style="background:#eff6ff;color:#2563eb"><i class="fas fa-soap"></i></div>
+                <span class="cat-chip-label">FMCG</span>
+              </a>
+              <a href="catalog.html?cat=grains" class="cat-chip">
+                <div class="cat-chip-icon" style="background:#fef3c7;color:#d97706"><i class="fas fa-wheat-awn"></i></div>
+                <span class="cat-chip-label">Grains</span>
+              </a>
+              <a href="catalog.html?cat=dairy" class="cat-chip">
+                <div class="cat-chip-icon" style="background:#dcfce7;color:#16a34a"><i class="fas fa-cow"></i></div>
+                <span class="cat-chip-label">Dairy</span>
+              </a>
+              <a href="catalog.html?cat=snacks" class="cat-chip">
+                <div class="cat-chip-icon" style="background:#fee2e2;color:#dc2626"><i class="fas fa-cookie-bite"></i></div>
+                <span class="cat-chip-label">Snacks</span>
+              </a>
+              <a href="catalog.html?cat=beverages" class="cat-chip">
+                <div class="cat-chip-icon" style="background:#fce7f3;color:#db2777"><i class="fas fa-bottle-water"></i></div>
+                <span class="cat-chip-label">Beverages</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Right Column -->
+          <div class="flex flex-col gap-4">
+            <!-- Reorder from history -->
+            <div class="card p-4 reveal anim-fade-left delay-200">
+              <div class="section-header mb-3">
+                <div class="flex items-center gap-2 section-title">
+                  <span style="color:var(--orange)"><i class="fas fa-repeat"></i></span>
+                  Reorder from History
+                </div>
+              </div>
+              <div id="reorderList">
+                <div class="empty-state" style="padding:2rem 1rem">
+                  <div class="empty-state-icon" style="font-size:32px"><i class="fas fa-clock-rotate-left"></i></div>
+                  <div class="empty-state-title" style="font-size:14px">No completed orders yet</div>
+                  <p class="empty-state-desc" style="font-size:12px">Your delivered orders will appear here for quick reorder.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Notifications — driven by real order statuses -->
+            <div class="card p-4">
+              <div class="section-header mb-3">
+                <div class="section-title"><i class="fas fa-bell text-orange mr-2"></i>Notifications</div>
+              </div>
+              <div id="notifContainer">
+                <p class="text-sm text-secondary text-center py-4">No notifications yet.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/firebase-config.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      app.checkAuth('store');
+      app.initLayout('dashboard', 'Dashboard');
+      const st = app.store;
+
+      // Greeting
+      const hour = new Date().getHours();
+      document.getElementById('greetTime').textContent = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
+      document.getElementById('greetName').textContent = st.owner ? st.owner.split(' ')[0] : 'there';
+      document.getElementById('storeName').textContent = st.name
+        ? st.name + (st.address ? ' · ' + st.address : '')
+        : 'Complete your store profile →';
+
+      // Credit stats from profile
+      if (st.creditLimit > 0) {
+        const avail = st.creditLimit - (st.creditUsed || 0);
+        document.getElementById('statCreditAvail').textContent = app.format(avail);
+        const pct = Math.min(100, Math.round(((st.creditUsed || 0) / st.creditLimit) * 100));
+        setTimeout(() => { document.getElementById('creditBar').style.width = pct + '%'; }, 300);
+        document.getElementById('creditPct').textContent = pct + '% used of ' + app.format(st.creditLimit) + ' limit';
+      } else {
+        document.getElementById('statCreditAvail').textContent = 'Not set';
+        document.getElementById('creditPct').textContent = 'Set credit limit in your profile';
+      }
+
+      // Real-time orders
+      app.getOrders(orders => {
+        const active = orders.filter(o => ['processing','packed','shipped'].includes(o.status));
+        const delivered = orders.filter(o => o.status === 'delivered');
+
+        document.getElementById('statActiveOrders').textContent = active.length;
+        document.getElementById('statTotalOrders').textContent = orders.length;
+        document.getElementById('statTotalOrdersSub').textContent = active.length + ' active · ' + delivered.length + ' delivered';
+
+        // Real savings calculation
+        let savings = 0;
+        orders.forEach(o => {
+          if (!Array.isArray(o.items)) return;
+          o.items.forEach(i => { if (i.mrp && i.price) savings += (i.mrp - i.price) * (i.qty || 1); });
+        });
+        document.getElementById('statSavings').textContent = app.format(savings);
+
+        // Live tracker card
+        const card = document.getElementById('activeOrderCard');
+        if (active.length > 0) {
+          const o = active[0];
+          const steps = ['processing','packed','shipped','delivered'];
+          const idx = steps.indexOf(o.status);
+          const labels = ['Placed','Packed','Shipped','Delivered'];
+          const icons = ['fa-clipboard-check','fa-box','fa-truck-fast','fa-check'];
+          const track = steps.map((s,i) => `
+            <div class="track-step ${i<idx?'done':''} ${i===idx?'active':''}">
+              ${i<steps.length-1?'<div class="track-line"></div>':''}
+              <div class="track-dot"><i class="fas ${icons[i]}" style="font-size:11px"></i></div>
+              <div class="track-label">${labels[i]}</div>
+            </div>`).join('');
+
+          card.innerHTML = `
+            <div class="order-track-card anim-fade-up">
+              <div class="flex justify-between items-start mb-4">
+                <div>
+                  <span class="status-badge status-${o.status}">${o.status.charAt(0).toUpperCase()+o.status.slice(1)}</span>
+                  <div class="font-bold text-xl mt-1">${o.id}</div>
+                  <div class="text-sm text-secondary">Placed: ${o.date || '—'}</div>
+                </div>
+                <div class="text-right">
+                  <div class="font-black text-2xl">${app.format(o.total)}</div>
+                  <div class="text-xs text-muted">${Array.isArray(o.items)?o.items.length:'—'} items</div>
+                </div>
+              </div>
+              <div class="order-track">${track}</div>
+              <div class="flex gap-2 mt-4 pt-3" style="border-top:1px solid var(--gray-100)">
+                <a href="orders.html" class="btn btn-primary btn-sm ml-auto">View All Orders</a>
+              </div>
+            </div>`;
+        } else {
+          card.innerHTML = `
+            <div class="order-track-card text-center py-8">
+              <div style="font-size:40px;margin-bottom:1rem">📦</div>
+              <div class="font-semibold text-dark mb-1">No active deliveries</div>
+              <p class="text-sm text-secondary mb-4">Place an order to track deliveries here.</p>
+              <a href="catalog.html" class="btn btn-orange">Browse Products</a>
+            </div>`;
+        }
+
+        // Reorder from real delivered order history
+        const reorderList = document.getElementById('reorderList');
+        if (delivered.length > 0) {
+          const items = {};
+          delivered.forEach(o => {
+            if (!Array.isArray(o.items)) return;
+            o.items.forEach(i => {
+              if (!items[i.name]) items[i.name] = { name: i.name, count: 0, date: o.date };
+              items[i.name].count += i.qty || 1;
+              if (o.date > items[i.name].date) items[i.name].date = o.date;
+            });
+          });
+          const top = Object.values(items).sort((a,b) => b.count - a.count).slice(0, 4);
+          reorderList.innerHTML = top.map(item => `
+            <div class="reorder-item">
+              <div style="width:44px;height:44px;border-radius:var(--radius-sm);background:var(--gray-100);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">📦</div>
+              <div class="flex-1 min-w-0">
+                <div class="reorder-name truncate">${item.name}</div>
+                <div class="reorder-sub">Ordered ${item.count}× · Last: ${item.date}</div>
+              </div>
+              <a href="catalog.html" class="btn btn-outline-primary btn-sm flex-shrink-0"><i class="fas fa-search"></i></a>
+            </div>`).join('');
+        }
+
+        // Real notifications from active orders
+        const notifContainer = document.getElementById('notifContainer');
+        if (active.length > 0) {
+          notifContainer.innerHTML = active.slice(0, 4).map(o => `
+            <div class="notif-item">
+              <div class="notif-dot anim-pulse" style="background:var(--primary)"></div>
+              <div>
+                <div class="text-sm font-semibold">Order ${o.id} is ${o.status}</div>
+                <div class="text-xs text-muted mt-1">Placed on ${o.date}</div>
+              </div>
+            </div>`).join('');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
