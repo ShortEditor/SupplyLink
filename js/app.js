@@ -199,6 +199,50 @@ class SupplyLinkApp {
     return this.db.collection('products').doc(id).delete();
   }
 
+  /* ─── COUPONS ─── */
+  getCoupons(callback) {
+    if (this.isFirebase) {
+      const unsub = this.db.collection('coupons').orderBy('code')
+        .onSnapshot(snap => {
+          callback(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+        }, err => { console.error('Coupons:', err); callback([]); });
+      this._listeners.push(unsub);
+    } else {
+      callback([]);
+    }
+  }
+
+  async addCoupon(data) {
+    if (!this.isFirebase || !this.isAdmin) return;
+    return this.db.collection('coupons').add({
+      ...data, createdAt: firebase.firestore.Timestamp.now()
+    });
+  }
+
+  async updateCoupon(id, data) {
+    if (!this.isFirebase || !this.isAdmin) return;
+    return this.db.collection('coupons').doc(id).update(data);
+  }
+
+  async deleteCoupon(id) {
+    if (!this.isFirebase || !this.isAdmin) return;
+    return this.db.collection('coupons').doc(id).delete();
+  }
+
+  async validateCoupon(code, cartTotal) {
+    if (!this.isFirebase) throw new Error('Firebase required');
+    const snap = await this.db.collection('coupons').where('code', '==', code.toUpperCase()).limit(1).get();
+    if (snap.empty) throw new Error('Invalid coupon code');
+    
+    const coupon = snap.docs[0].data();
+    if (!coupon.active) throw new Error('This coupon is currently inactive');
+    if (cartTotal < (coupon.minOrderValue || 0)) {
+      throw new Error(`Minimum order value of ₹${coupon.minOrderValue} required`);
+    }
+    
+    return { id: snap.docs[0].id, ...coupon };
+  }
+
   /* ─── ORDERS ─── */
   getOrders(callback) {
     if (!this.isFirebase) { callback([]); return; }
@@ -218,7 +262,7 @@ class SupplyLinkApp {
     this._listeners.push(unsub);
   }
 
-  async placeOrder(cartItems, paymentMethod, total) {
+  async placeOrder(cartItems, paymentMethod, total, couponCode = null, discountAmount = 0) {
     if (!this.isFirebase) {
       this.toast('Firebase required to place orders', 'error'); return null;
     }
@@ -230,6 +274,7 @@ class SupplyLinkApp {
     const order = {
       date: new Date().toISOString().split('T')[0],
       total, status: 'processing', paymentMethod,
+      couponCode, discountAmount,
       items: cartItems.map(i => ({ name: i.name, qty: i.quantity, price: i.price, mrp: i.mrp || i.price })),
       storeId: this.userUid || 'unknown',
       storeName: this.local.store.name || 'Unknown Store',

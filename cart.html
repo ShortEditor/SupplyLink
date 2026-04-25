@@ -71,6 +71,7 @@
   <script src="js/app.js"></script>
   <script>
     let selectedPayment = 'cod';
+    let appliedCoupon   = null;
 
     document.addEventListener('DOMContentLoaded', () => {
       app.checkAuth('store');
@@ -96,8 +97,22 @@
       }
 
       const total = app.getCartTotal();
-      const gst = Math.round(total * 0.05);
-      const grand = total + gst;
+      
+      // Calculate Discount
+      let discount = 0;
+      if (appliedCoupon) {
+        if (appliedCoupon.type === 'percentage') {
+          discount = Math.round(total * (appliedCoupon.value / 100));
+        } else {
+          discount = appliedCoupon.value;
+        }
+        // Discount cannot exceed subtotal
+        if (discount > total) discount = total;
+      }
+
+      const totalAfterDiscount = total - discount;
+      const gst = Math.round(totalAfterDiscount * 0.05);
+      const grand = totalAfterDiscount + gst;
       const available = app.store.creditLimit - app.store.creditUsed;
 
       root.innerHTML = `
@@ -132,8 +147,11 @@
 
             <div class="card p-4 flex items-center gap-3" style="border:1.5px dashed var(--border)">
               <i class="fas fa-tag text-orange text-xl"></i>
-              <input class="input-field" placeholder="Enter promo code" style="flex:1;border:none;background:none;padding:0;height:auto;font-size:14px">
-              <button class="btn btn-orange btn-sm">Apply</button>
+              <input id="promoInput" class="input-field" placeholder="Enter promo code" style="flex:1;border:none;background:none;padding:0;height:auto;font-size:14px" ${appliedCoupon ? 'disabled value="' + appliedCoupon.code + '"' : ''}>
+              ${appliedCoupon
+                ? `<button class="btn btn-outline btn-sm" onclick="removeCoupon()">Remove</button>`
+                : `<button class="btn btn-orange btn-sm" id="applyPromoBtn" onclick="applyCoupon()">Apply</button>`
+              }
             </div>
           </div>
 
@@ -143,6 +161,7 @@
               <div class="summary-body">
                 <div class="summary-row"><span class="label">Subtotal (${cart.length} items)</span><span class="font-semibold">${app.format(total)}</span></div>
                 <div class="summary-row"><span class="label">Delivery Fee</span><span class="font-semibold text-green">FREE</span></div>
+                ${appliedCoupon ? `<div class="summary-row text-green"><span class="label text-green">Discount (${appliedCoupon.code})</span><span class="font-semibold">- ${app.format(discount)}</span></div>` : ''}
                 <div class="summary-row"><span class="label">GST (5% est.)</span><span class="font-semibold">${app.format(gst)}</span></div>
                 <div class="summary-row total"><span class="label">Total</span><span style="color:var(--primary)">${app.format(grand)}</span></div>
               </div>
@@ -178,6 +197,38 @@
 
     function modQty(productId, qty) {
       app.updateCartQty(productId, qty < 0 ? 0 : qty);
+      // Validate coupon again if cart changes
+      if (appliedCoupon && app.getCartTotal() < (appliedCoupon.minOrderValue || 0)) {
+        appliedCoupon = null;
+        app.toast('Coupon removed: Cart total below minimum', 'info');
+      }
+      renderCart();
+    }
+
+    async function applyCoupon() {
+      const input = document.getElementById('promoInput');
+      const code = input.value.trim();
+      if (!code) return;
+
+      const btn = document.getElementById('applyPromoBtn');
+      btn.innerHTML = '<i class="fas fa-circle-notch anim-spin"></i>';
+      btn.disabled = true;
+
+      try {
+        const total = app.getCartTotal();
+        const coupon = await app.validateCoupon(code, total);
+        appliedCoupon = coupon;
+        app.toast('Coupon applied successfully!', 'success');
+        renderCart();
+      } catch(e) {
+        app.toast(e.message, 'error');
+        btn.innerHTML = 'Apply';
+        btn.disabled = false;
+      }
+    }
+
+    function removeCoupon() {
+      appliedCoupon = null;
       renderCart();
     }
 
@@ -186,11 +237,21 @@
       btn.innerHTML = '<i class="fas fa-circle-notch anim-spin"></i> Placing Order…';
       btn.disabled = true;
 
-      const total = app.getCartTotal() * 1.05;
+      const total = app.getCartTotal();
+      let discountAmount = 0;
+      if (appliedCoupon) {
+        discountAmount = appliedCoupon.type === 'percentage' 
+          ? Math.round(total * (appliedCoupon.value / 100))
+          : appliedCoupon.value;
+        if (discountAmount > total) discountAmount = total;
+      }
+      
+      const totalAfterDiscount = total - discountAmount;
+      const grand = totalAfterDiscount + Math.round(totalAfterDiscount * 0.05);
       const items = [...app.cart];
 
       try {
-        const order = await app.placeOrder(items, selectedPayment, Math.round(total));
+        const order = await app.placeOrder(items, selectedPayment, Math.round(grand), appliedCoupon?.code, discountAmount);
         document.getElementById('cartRoot').innerHTML = `
           <div class="card text-center py-16 px-8 anim-scale">
             <div style="width:80px;height:80px;border-radius:50%;background:var(--green-light);display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;font-size:36px">✅</div>

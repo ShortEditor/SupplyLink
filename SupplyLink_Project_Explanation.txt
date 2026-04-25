@@ -1,0 +1,44 @@
+# SupplyLink - B2B Kirana Procurement Platform
+
+## 1. Project Overview
+SupplyLink is a B2B (Business-to-Business) e-commerce web application designed specifically for local "Kirana" (grocery) stores in India. It acts as a digital bridge between wholesale distributors and local retailers, allowing store owners to order inventory (FMCG, dairy, grains, etc.) at wholesale prices directly from their mobile devices.
+
+## 2. Target Audience
+- **Retailers (Store Owners):** Local grocery stores who need to restock their inventory efficiently without waiting for physical sales reps.
+- **Admin (Distributor/Wholesaler):** The central business managing the warehouse, product catalog, and fulfilling the orders.
+
+## 3. Technology Stack (Frontend-Heavy Architecture)
+The project is built intentionally with a lightweight, dependency-free frontend to ensure maximum performance and easiest deployment.
+- **Frontend:** Pure HTML5, Vanilla CSS3 (Custom design system, CSS variables, mobile-first responsive design), Vanilla JavaScript (ES6+). NO frameworks like React or Tailwind were used.
+- **Backend & Database:** Firebase Backend-as-a-Service (v9 compat SDK).
+  - **Firestore:** Real-time NoSQL database for Products, Orders, Stores, and Coupons.
+  - **Authentication:** Custom mobile-number & PIN-based authentication system backed by Firebase to keep it extremely simple for Kirana owners.
+- **Image Storage:** Cloudinary API integration for seamless drag-and-drop product image uploads.
+- **Deployment/Hosting:** Deployed simultaneously on Vercel and Firebase Hosting.
+
+## 4. Key Features & User Roles
+
+### A. Store Owner (Retailer) Flow
+1. **Frictionless Login:** Mobile number + 4-digit PIN authentication. Includes a "Remember Me" feature using local storage for faster subsequent logins.
+2. **Dynamic Product Catalog:** Real-time fetching of products from Firestore. Displays wholesale price, MRP, and calculates the profit margin (savings) automatically.
+3. **Smart Cart & Checkout:** 
+   - Cart calculates Subtotal, estimated GST, and Grand Total.
+   - **Coupon System:** Allows applying promotional codes for percentage or fixed discounts.
+   - **Credit System:** Store owners are assigned a "Credit Limit" by the admin. The checkout enforces this limit, preventing orders if their available credit is exceeded.
+4. **Order Tracking:** A dedicated dashboard to track real-time status of past and current orders (Processing -> Packed -> Shipped -> Delivered).
+
+### B. Admin (Distributor) Flow
+1. **Secure Access:** Dedicated login portal (`admin-login.html`) with persistent device recognition.
+2. **Real-time Dashboard:** Live KPI metrics tracking total stores, active orders, total revenue, and product count via Firebase `onSnapshot` listeners.
+3. **Order Management:** Live data table to view incoming orders and update their status using a simple dropdown. Status changes reflect instantly on the retailer's app.
+4. **Product Management:** Full CRUD (Create, Read, Update, Delete) for the catalog. Integrated Cloudinary widget allows admins to upload product photos without leaving the app.
+5. **Store Management:** View all registered stores, check their credit utilization, and delete inactive stores.
+6. **Coupon Management:** Ability to generate discount codes (Percentage or Fixed amount), set minimum order values, and toggle them active/inactive.
+
+## 5. System Architecture Notes
+- **State Management:** A global `app` object in `js/app.js` manages state (cart, user session) and acts as the interface to Firebase.
+- **Real-time Sync:** WebSockets via Firebase `onSnapshot` are used extensively so the admin sees new orders appear instantly without refreshing the page.
+- **Mobile-First Design:** The CSS uses flexible grids and CSS variables. The admin panel features an off-canvas hamburger menu specifically built for on-the-go warehouse management via mobile phones.
+
+## 6. Summary for AI Context
+If an AI is analyzing this codebase, it should note that the code avoids build steps (no Webpack/Vite) and relies on standard browser APIs and CDN-loaded Firebase scripts. The logic is heavily centralized in `js/app.js` (for DB operations) and specialized files like `js/admin.js` and inline `<script>` tags for UI rendering.

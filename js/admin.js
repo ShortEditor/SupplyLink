@@ -9,6 +9,7 @@ const CLOUDINARY_UPLOAD_PRESET = 'supplylink_products'; // your unsigned preset 
 
 let allProducts = [];
 let allOrders   = [];
+let allCoupons  = [];
 
 document.addEventListener('DOMContentLoaded', () => {
   app.checkAuth('admin');
@@ -71,6 +72,12 @@ document.addEventListener('DOMContentLoaded', () => {
       renderStoresTable(stores);
     }, err => { console.error('Stores load failed:', err); });
   }
+
+  // ── Real-time coupons ──
+  app.getCoupons(coupons => {
+    allCoupons = coupons;
+    renderCouponsTable();
+  });
 });
 
 /* ── PRODUCTS TABLE ─────────────────────────────────────────────────────── */
@@ -192,6 +199,107 @@ function renderStoresTable(stores) {
         </td>
       </tr>`;
   }).join('');
+}
+
+/* ── COUPONS TABLE ──────────────────────────────────────────────────────── */
+function renderCouponsTable() {
+  const tbody = document.getElementById('couponsTable');
+  if (!tbody) return;
+  if (!allCoupons.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-secondary py-8">🎟️ No coupons created yet.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = allCoupons.map(c => {
+    const discStr = c.type === 'percentage' ? `${c.value}% OFF` : `₹${c.value} OFF`;
+    const minStr  = c.minOrderValue ? `₹${c.minOrderValue}` : 'None';
+    return `
+      <tr>
+        <td>
+          <div class="font-bold" style="letter-spacing:1px;color:var(--primary)">${c.code}</div>
+        </td>
+        <td class="font-semibold">${discStr}</td>
+        <td class="text-sm">${minStr}</td>
+        <td>
+          <span class="badge ${c.active ? 'badge-green' : 'badge-gray'}">
+            ${c.active ? 'Active' : 'Inactive'}
+          </span>
+        </td>
+        <td>
+          <div class="flex gap-1">
+            <button onclick="editCoupon('${c.id}')" class="btn btn-outline-primary btn-icon-sm" title="Edit"><i class="fas fa-edit"></i></button>
+            <button onclick="deleteCoupon('${c.id}', '${c.code}')" class="btn btn-danger btn-icon-sm" title="Delete"><i class="fas fa-trash"></i></button>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+/* ── DELETE COUPON ──────────────────────────────────────────────────────── */
+async function deleteCoupon(id, code) {
+  if (!confirm(`Delete coupon "${code}"?`)) return;
+  try {
+    await app.deleteCoupon(id);
+    app.toast(`Coupon ${code} deleted`, 'success');
+  } catch(e) {
+    app.toast('Failed to delete coupon', 'error');
+  }
+}
+
+/* ── COUPON MODAL & SAVE ────────────────────────────────────────────────── */
+function openCouponModal() {
+  document.getElementById('couponForm').reset();
+  document.getElementById('cm_id').value = '';
+  document.getElementById('couponModalTitle').textContent = 'Add New Coupon';
+  document.getElementById('couponModal').classList.remove('hidden');
+}
+
+function closeCouponModal() {
+  document.getElementById('couponModal').classList.add('hidden');
+}
+
+function editCoupon(id) {
+  const c = allCoupons.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('cm_id').value     = c.id;
+  document.getElementById('cm_code').value   = c.code;
+  document.getElementById('cm_type').value   = c.type;
+  document.getElementById('cm_value').value  = c.value;
+  document.getElementById('cm_min').value    = c.minOrderValue || 0;
+  document.getElementById('cm_active').checked = c.active;
+  document.getElementById('couponModalTitle').textContent = 'Edit Coupon';
+  document.getElementById('couponModal').classList.remove('hidden');
+}
+
+async function saveCoupon(e) {
+  e.preventDefault();
+  const id  = document.getElementById('cm_id').value;
+  const btn = document.getElementById('saveCouponBtn');
+  btn.innerHTML = '<i class="fas fa-circle-notch anim-spin"></i>';
+  btn.disabled  = true;
+
+  const data = {
+    code:          document.getElementById('cm_code').value.trim().toUpperCase(),
+    type:          document.getElementById('cm_type').value,
+    value:         parseFloat(document.getElementById('cm_value').value),
+    minOrderValue: parseFloat(document.getElementById('cm_min').value) || 0,
+    active:        document.getElementById('cm_active').checked
+  };
+
+  try {
+    if (id) {
+      await app.updateCoupon(id, data);
+      app.toast('Coupon updated', 'success');
+    } else {
+      await app.addCoupon(data);
+      app.toast('Coupon added', 'success');
+    }
+    closeCouponModal();
+  } catch(err) {
+    app.toast('Error saving coupon', 'error');
+  } finally {
+    btn.innerHTML = 'Save Coupon';
+    btn.disabled  = false;
+  }
 }
 
 /* ── STATUS UPDATE ──────────────────────────────────────────────────────── */
