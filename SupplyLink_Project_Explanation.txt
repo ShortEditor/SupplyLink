@@ -16,7 +16,7 @@ The project is built intentionally with a lightweight, dependency-free frontend 
 - **Image Storage:** Cloudinary API integration for seamless drag-and-drop product image uploads.
 - **Deployment/Hosting:** Deployed simultaneously on Vercel and Firebase Hosting.
 
-## 4. Key Features & User Roles
+## 4. Key Features & User Roles   
 
 ### A. Store Owner (Retailer) Flow
 1. **Frictionless Login:** Mobile number + 4-digit PIN authentication. Includes a "Remember Me" feature using local storage for faster subsequent logins.
