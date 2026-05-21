@@ -136,18 +136,36 @@
               <div class="stat-card-icon bg-orange-light text-orange"><i class="fas fa-truck-fast"></i></div>
               <div class="stat-card-value" id="kpiOrders">—</div>
               <div class="stat-card-label">Active Orders</div>
-              <div class="stat-card-sub">Total orders tracked</div>
+              <div class="stat-card-sub">Pending fulfilment</div>
             </div>
             <div class="stat-card" style="border-left:3px solid var(--green-600)">
               <div class="stat-card-icon bg-green-light text-green"><i class="fas fa-indian-rupee-sign"></i></div>
               <div class="stat-card-value" id="kpiRevenue">—</div>
               <div class="stat-card-label">Total Revenue</div>
-              <div class="stat-card-sub mt-2">From all orders</div>
+              <div class="stat-card-sub mt-2" id="kpiTodayRev">Today: loading…</div>
             </div>
             <div class="stat-card" style="border-left:3px solid #8b5cf6">
               <div class="stat-card-icon" style="background:#ede9fe;color:#7c3aed"><i class="fas fa-boxes-stacked"></i></div>
               <div class="stat-card-value" id="kpiProducts">—</div>
               <div class="stat-card-label">Products Listed</div>
+              <div class="stat-card-sub mt-2" id="kpiLowStock" style="color:var(--red)"></div>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div style="display:grid;grid-template-columns:2fr 1fr;gap:1rem;margin-bottom:1.5rem" class="overview-charts">
+            <div class="card p-5">
+              <div class="font-bold mb-4" style="font-size:14px"><i class="fas fa-chart-line text-primary mr-2"></i>Revenue – Last 14 Days</div>
+              <div style="position:relative;height:200px">
+                <canvas id="overviewRevenueChart"></canvas>
+              </div>
+            </div>
+            <div class="card p-5">
+              <div class="font-bold mb-4" style="font-size:14px"><i class="fas fa-chart-donut text-orange mr-2"></i>Order Status Mix</div>
+              <div style="position:relative;height:160px">
+                <canvas id="overviewDonutChart"></canvas>
+              </div>
+              <div id="donutLegend" style="margin-top:.75rem;font-size:11px;display:flex;flex-wrap:wrap;gap:.4rem"></div>
             </div>
           </div>
 
@@ -161,9 +179,26 @@
 
         <!-- ORDERS TAB -->
         <div class="tab-panel" id="tab-orders">
-          <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
-            <h2 class="h3">Live Order Management</h2>
+          <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+            <h2 class="h3">Order Management</h2>
             <div class="badge badge-primary"><i class="fas fa-satellite-dish mr-1"></i> Real-Time Feed</div>
+          </div>
+          <!-- Filter Bar -->
+          <div style="display:flex;gap:.75rem;margin-bottom:1rem;flex-wrap:wrap;align-items:center">
+            <div class="search-wrap" style="flex:1;min-width:180px;max-width:320px">
+              <i class="fas fa-search search-icon"></i>
+              <input id="orderSearch" class="input-field" style="height:38px" placeholder="Search order ID or store…" oninput="renderOrdersTable()">
+            </div>
+            <select id="orderStatusFilter" class="input-field" style="height:38px;width:auto;padding:.35rem .85rem;font-size:13px" onchange="renderOrdersTable()">
+              <option value="active">Active Orders</option>
+              <option value="all">All Orders</option>
+              <option value="processing">Processing</option>
+              <option value="packed">Packed</option>
+              <option value="shipped">Shipped</option>
+              <option value="delivered">Delivered</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+            <button class="btn btn-outline btn-sm" onclick="exportOrdersCSV()"><i class="fas fa-download mr-1"></i>Export CSV</button>
           </div>
           <div class="card overflow-hidden">
             <div class="overflow-x-auto">
@@ -173,11 +208,12 @@
                   <th>Store</th>
                   <th>Amount</th>
                   <th>Payment</th>
+                  <th>Date</th>
                   <th>Status</th>
                   <th>Update</th>
                 </tr></thead>
                 <tbody id="ordersTable">
-                  <tr><td colspan="6" class="text-center text-secondary py-8">Loading real-time orders…</td></tr>
+                  <tr><td colspan="7" class="text-center text-secondary py-8">Loading real-time orders…</td></tr>
                 </tbody>
               </table>
             </div>
@@ -259,27 +295,50 @@
             </div>
           </div>
         </div>
-
-        <!-- ANALYTICS TAB -->
+                <!-- ANALYTICS TAB -->
         <div class="tab-panel" id="tab-analytics">
           <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
-            <h2 class="h3">System Intelligence & Analytics</h2>
+            <h2 class="h3">Analytics &amp; Intelligence</h2>
+            <button class="btn btn-outline btn-sm" onclick="renderAnalytics()"><i class="fas fa-rotate-right mr-1"></i>Refresh</button>
           </div>
-          
-          <div class="grid-2 gap-4 mb-6">
+
+          <!-- Row 1: Revenue + Donut -->
+          <div style="display:grid;grid-template-columns:2fr 1fr;gap:1rem;margin-bottom:1rem" class="analytics-charts">
             <div class="card p-5">
-              <h3 class="font-bold text-md mb-4"><i class="fas fa-chart-area text-primary"></i> 30-Day Revenue Trend</h3>
-              <div style="position: relative; height: 200px; width: 100%;">
+              <h3 class="font-bold text-md mb-4"><i class="fas fa-chart-area text-primary mr-1"></i> 30-Day Revenue Trend</h3>
+              <div style="position:relative;height:220px">
                 <canvas id="adminRevenueChart"></canvas>
               </div>
             </div>
-            <div class="card p-5" style="border-left:3px solid var(--red-600)">
-              <h3 class="font-bold text-md mb-4"><i class="fas fa-triangle-exclamation text-red-600"></i> High Risk Stores</h3>
-              <div id="highRiskStoresList">
-                <p class="text-sm text-secondary">Loading risk data...</p>
+            <div class="card p-5">
+              <h3 class="font-bold text-md mb-4"><i class="fas fa-chart-pie text-orange mr-1"></i> Orders by Status</h3>
+              <div style="position:relative;height:180px">
+                <canvas id="adminStatusDonut"></canvas>
               </div>
+              <div id="statusDonutLegend" style="margin-top:.75rem;font-size:11px;display:flex;flex-wrap:wrap;gap:.4rem"></div>
             </div>
           </div>
+
+          <!-- Row 2: Top Products + High Risk -->
+          <div class="grid-2 gap-4 mb-4">
+            <div class="card p-5">
+              <h3 class="font-bold text-md mb-4"><i class="fas fa-trophy text-yellow mr-1"></i> Top Products by Orders</h3>
+              <div id="topProductsList"><p class="text-sm text-secondary">Loading…</p></div>
+            </div>
+            <div class="card p-5" style="border-left:3px solid var(--red-600)">
+              <h3 class="font-bold text-md mb-4"><i class="fas fa-triangle-exclamation text-red-600 mr-1"></i> High Risk Stores</h3>
+              <div id="highRiskStoresList"><p class="text-sm text-secondary">Loading risk data...</p></div>
+            </div>
+          </div>
+
+          <!-- Row 3: Category breakdown bar -->
+          <div class="card p-5">
+            <h3 class="font-bold text-md mb-4"><i class="fas fa-chart-bar text-primary mr-1"></i> Revenue by Category</h3>
+            <div style="position:relative;height:200px">
+              <canvas id="adminCategoryChart"></canvas>
+            </div>
+          </div>
+        </div>      </div>
         </div>
       </div>
     </div>
