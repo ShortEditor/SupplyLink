@@ -409,6 +409,8 @@ class SupplyLinkApp {
       items: cartItems.map(i => ({ name: i.name, qty: i.quantity, price: i.price, mrp: i.mrp || i.price })),
       storeId: this.userUid || 'unknown',
       storeName: this.local.store.name || 'Unknown Store',
+      storeAddress: this.local.store.address || '',
+      storePhone: this.local.store.phone || '',
       storeEmail: this.local.user?.email || '',
       createdAt: firebase.firestore.Timestamp.now()
     };
