@@ -48,6 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
     allProducts = products;
     document.getElementById('kpiProducts').textContent = products.length;
     renderProductsTable();
+    renderOverviewCharts();
   });
 
   // ── Real-time orders ──
@@ -60,6 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderOrdersTable();
     renderActivity(orders.slice(0, 5));
     renderAnalytics();
+    renderOverviewCharts();
   });
 
   // ── Real-time stores ──
